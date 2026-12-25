@@ -2,6 +2,10 @@
 
 Significant product and operational changes are documented here. Dates use UTC.
 
+## Unreleased
+
+- OCR reads one page at a time on public hosts, so a scan of several pages no longer runs out of memory on a small server. Long scans take longer on a server with several cores; `DOCOS_OCR_JOBS` changes this. The example hosted settings now allow each job 768 MB, because Word conversion can fail at 512.
+
 ## 1.0.0 - 2026-12-24
 
 The first tagged release.

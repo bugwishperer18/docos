@@ -61,12 +61,12 @@ DOCOS_AUTH_RATE_LIMIT_WINDOW_SECONDS=900
 DOCOS_ISOLATE_PROCESSING=1
 DOCOS_PROCESSOR_LIMITS=1
 DOCOS_PROCESSOR_TIMEOUT_SECONDS=165
-DOCOS_PROCESSOR_MEMORY_MB=512
+DOCOS_PROCESSOR_MEMORY_MB=768
 DOCOS_PROCESSOR_CPU_SECONDS=150
 DOCOS_PROCESSOR_MAX_OUTPUT_MB=200
 DOCOS_WEB_WORKERS=2
 DOCOS_MAX_CONCURRENT_JOBS=1
-DOCOS_WEB_WORKER_MEMORY_MB=512
+DOCOS_WEB_WORKER_MEMORY_MB=768
 DOCOS_WEB_TIMEOUT_SECONDS=180
 DOCOS_SETUP_PUBLIC=0
 DOCOS_OPERATIONS_LOG=1
@@ -98,6 +98,8 @@ Production mode limits each browser to `DOCOS_FREE_EXPORTS_PER_DAY` exports and 
 - Use a persistent disk for `DOCOS_LICENSE_DB`, `DOCOS_ANALYTICS_DB`, `DOCOS_RATE_LIMIT_DB`, and `DOCOS_QUOTA_DB`.
 - Keep upload size and rate limits conservative.
 - Keep `DOCOS_MAX_CONCURRENT_JOBS` below `DOCOS_WEB_WORKERS`, so one worker stays free for pages and health checks. Extra jobs get a short "busy" message.
+- Raise `DOCOS_PROCESSOR_MEMORY_MB` and `DOCOS_WEB_WORKER_MEMORY_MB` together. A document job cannot have more than the web worker that starts it, and every job fails if it asks for more. At 512, LibreOffice may not finish. A much higher value lets one job use up a small host's memory.
+- OCR reads one page at a time in production mode, so it fits a host with 512 MB of memory. On a host with more memory and several cores, set `DOCOS_OCR_JOBS` to a higher number, or to `0` for every core, so long scans finish within the time limit.
 - Keep Watch Folder disabled on public hosted deployments.
 - Use Stripe or Lemon Squeezy for payment data; DocOS does not store card numbers.
 - Sign in at `/admin/login`, then open `/setup` and confirm the production checklist. Keep `DOCOS_SETUP_PUBLIC=0` so operational details are not public.

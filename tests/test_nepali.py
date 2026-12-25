@@ -1,7 +1,9 @@
 """Nepali text must be drawn with joined letters, and OCR must offer Nepali when it can run it."""
 
+import os
 import re
 import subprocess
+import sys
 from io import BytesIO
 from pathlib import Path
 from unittest import TestCase, main
@@ -117,6 +119,28 @@ class NepaliTests(TestCase):
             ):
                 self.post("/ocr/build", blank_pdf(), language="eng", **fields)
                 self.assertEqual("sauvola" in run.call_args.args[0], expected)
+
+    def test_ocr_reads_the_chosen_number_of_pages_at_once(self):
+        for jobs, expected in ((1, "1"), (3, "3"), (0, None)):
+            with (
+                self.subTest(jobs),
+                patch.object(docos, "OCR_JOBS", jobs),
+                patch.object(docos, "_ocrmypdf_path", return_value="/usr/bin/ocrmypdf"),
+                patch.object(docos, "_run_external_command", return_value=subprocess.CompletedProcess([], 0, "", "")) as run,
+            ):
+                docos._run_ocr("in.pdf", "out.pdf", {}, "skip-text", "eng", "1")
+                command = run.call_args.args[0]
+                self.assertEqual(command[command.index("--jobs") + 1] if "--jobs" in command else None, expected)
+                # OCR on a public host runs in a child process, which gets only this environment.
+                self.assertEqual(docos._processor_environment("/tmp/work")["DOCOS_OCR_JOBS"], str(jobs))
+
+    def test_public_hosts_read_one_page_at_a_time(self):
+        root = Path(docos.__file__).parent
+        for settings, expected in (({"FLASK_ENV": "production"}, "1"), ({"FLASK_ENV": "production", "DOCOS_OCR_JOBS": "0"}, "0"), ({}, "0")):
+            environment = {name: value for name, value in os.environ.items() if name not in {"FLASK_ENV", "RENDER", "RENDER_SERVICE_ID", "DOCOS_OCR_JOBS"}}
+            environment.update(settings, DOCOS_SECRET_KEY="test")
+            result = subprocess.run([sys.executable, "-c", "import app; print(app.OCR_JOBS)"], cwd=root, env=environment, capture_output=True, text=True)
+            self.assertEqual(result.stdout.strip(), expected, result.stderr)
 
     def test_container_installs_nepali_ocr(self):
         self.assertIn("tesseract-ocr-nep", (Path(docos.__file__).parent / "Dockerfile").read_text())
