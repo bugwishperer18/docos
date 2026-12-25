@@ -1295,7 +1295,8 @@ def _release_export_quota(day, quota_id, address_hash=None):
     with _sqlite_connection(QUOTA_DB_PATH) as connection:
         connection.execute("BEGIN IMMEDIATE")
         connection.execute(take_one, (int(time.time()), day, quota_hash))
-        # Give the address its place back only if this browser has no other export today.
+        # Give the address its place back only if this browser has no other export today. If two overlapping first exports
+        # both fail, the place can stay taken until tomorrow. Avoiding that would mean storing which browser used which address.
         if address_hash and not _quota_count(connection, day, quota_hash):
             connection.execute(take_one, (int(time.time()), day, address_hash))
 

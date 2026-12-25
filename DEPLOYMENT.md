@@ -94,7 +94,7 @@ In production mode every host name is accepted unless this is set.
 
 Production mode limits each browser to `DOCOS_FREE_EXPORTS_PER_DAY` exports and keeps Batch for Pro, because anyone can reach a public host. A copy outside production mode has neither limit. Set `DOCOS_FREE_LIMITS=0` to lift them on a host that only people you trust can reach. While `DOCOS_PAYMENTS_ENABLED=1`, the limits stay on.
 
-The server counts exports by a signed cookie. A script that refuses the cookie looks like a new browser each time, so one network address may bring only `DOCOS_FREE_BROWSERS_PER_ADDRESS` browsers a day. A browser that has already exported today is not affected by others at its address. Raise the number if many people share one address. IPv6 addresses count by /64 network.
+The server counts exports by a signed cookie. A script that refuses the cookie looks like a new browser each time, so one network address may bring only `DOCOS_FREE_BROWSERS_PER_ADDRESS` browsers a day. A browser that has already exported today is not affected by others at its address. Raise the number if many people share one address. IPv6 addresses count by /64 network. This does not stop someone who can switch between many addresses or networks.
 
 - **On Render** the address comes from `CF-Connecting-IP`, which Render's Cloudflare edge sets. `X-Forwarded-For` ends with Render's own balancer there.
 - **On other hosts** it is the last address in `X-Forwarded-For`, so the proxy in front of DocOS must add the visitor's address. If a second proxy or a CDN stands in front of that one, visitors share its address and can use up the number together.
