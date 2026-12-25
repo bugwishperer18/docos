@@ -3,14 +3,14 @@
 {% set lead = "Put photos or scans into one PDF, close to the file size you need." %}
 {% set form = {"action": "/press/build", "data-preset-scope": "press", "data-preset-fields": "target_size,target_unit"} %}
 {% set filename = "press.pdf" %}
-{% set scripts = ["presets.js", "preview-tool.js", "output-filename-tool.js", "image-tool.js", "stage.js"] %}
+{% set scripts = ["presets.js", "preview-tool.js", "output-filename-tool.js", "compress-tool.js", "image-tool.js", "stage.js"] %}
 {% block file %}<input id="images" name="images" type="file" accept="image/*" multiple required>{% endblock %}
 {% block pick %}Choose images{% endblock %}
 {% block again %}Choose other images{% endblock %}
 {% block password %}{% endblock %}
 {% block settings %}
 <h2>How big?</h2>
-<div class="pair"><label class="field"><span>Target size</span><input id="target-size" name="target_size" type="number" min="40" step="1" value="2"></label><label class="field"><span>Unit</span><select id="target-unit" name="target_unit"><option value="MB" selected>MB</option><option value="KB">KB</option></select></label></div><dl class="facts"><div><dt>Images</dt><dd id="summary-images">0</dd></div><div><dt>Size now</dt><dd id="summary-image-size">0 KB</dd></div><div><dt>Target</dt><dd id="summary-target">2 MB</dd></div></dl><p class="fine-print">DocOS gets as close to the target as it can. Very small targets lower the image quality.</p>
+<div class="pair"><label class="field"><span>Target size</span><input id="target-size" name="target_size" type="number" min="0.04" step="0.01" value="2" inputmode="decimal" data-target-size></label><label class="field"><span>Unit</span><select id="target-unit" name="target_unit" data-target-unit><option value="MB" selected>MB</option><option value="KB">KB</option></select></label></div><dl class="facts"><div><dt>Images</dt><dd id="summary-images">0</dd></div><div><dt>Size now</dt><dd id="summary-image-size">0 KB</dd></div><div><dt>Target</dt><dd id="summary-target">2 MB</dd></div></dl><p class="fine-print">DocOS gets as close to the target as it can. Very small targets lower the image quality.</p>
 {% endblock %}
 {% block work %}
 <div class="work-head"><h2>Images, in order</h2><span id="image-count" class="count">0 images</span></div>
