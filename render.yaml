@@ -56,6 +56,8 @@ services:
         value: "1"
       - key: DOCOS_FREE_EXPORTS_PER_DAY
         value: "10"
+      - key: DOCOS_FREE_BROWSERS_PER_ADDRESS
+        value: "20"
       - key: DOCOS_FORCE_HSTS
         value: "1"
       - key: DOCOS_COOKIE_SECURE
