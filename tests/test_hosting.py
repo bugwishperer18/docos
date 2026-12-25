@@ -115,6 +115,7 @@ class HostingTests(TestCase):
         self.assertEqual(self.client.get("/.well-known/assetlinks.json").status_code, 404)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.mimetype, "application/json")
+        self.assertEqual(response.cache_control.max_age, 86400)
         target = response.get_json()[0]["target"]
         response.close()
         build = Path(docos.app.root_path, "android/app/build.gradle.kts").read_text(encoding="utf-8")

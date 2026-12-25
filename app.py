@@ -4297,7 +4297,8 @@ def android_asset_links():
     # Another host must not vouch for an app that its owner did not build.
     if request.host != ANDROID_APP_HOST:
         abort(404)
-    return send_from_directory(app.static_folder, "assetlinks.json", mimetype="application/json")
+    # Kept for a day, so opening the app does not always wait for a free host that has been asleep.
+    return send_from_directory(app.static_folder, "assetlinks.json", mimetype="application/json", max_age=86400)
 
 
 @app.get("/favicon.ico")
