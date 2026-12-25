@@ -9,7 +9,7 @@ Significant product and operational changes are documented here. Dates use UTC.
 - The server now enforces the daily export limit on every public host, not only where `DOCOS_SERVER_QUOTAS_ENABLED=1` was set. Refusing cookies no longer avoids it: one network address may bring 20 browsers a day, which `DOCOS_FREE_BROWSERS_PER_ADDRESS` changes. The server keeps a keyed code for the address until the next day. Copies people run for themselves still have no limit.
 - Each visitor to a copy on Render now has their own request and sign-in limits. Before, all visitors shared them, so one busy visitor could block everyone.
 - Fixed ordinary page visits sometimes resetting the sign-in limit early.
-- Added an Android app that opens the DocOS site full screen from its own icon.
+- Added an Android app that runs the tools on the phone, without a connection or permission to use the internet. It includes text recognition in English and Nepali, and Scan, which photographs papers. Word and PowerPoint conversion stay out of it.
 
 ## 1.0.0 - 2026-12-24
 

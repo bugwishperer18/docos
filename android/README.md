@@ -1,20 +1,38 @@
 # DocOS for Android
 
-This app opens the DocOS site full screen, using the phone's own browser. Android calls this a Trusted Web Activity. There is no tool code here, so a change to the site reaches the app without a new version.
+This app runs the DocOS tools on the phone itself, in Kotlin. It has no permission to use the internet, so Android keeps it from sending a file anywhere. It also works without a connection.
 
-A plain WebView would not work. Most tools answer a form with a file, and a WebView gives the app the address of that download but not the form, so the file is lost.
+It has the tools of the site, except Word and PowerPoint conversion and Watch Folder. It adds Scan, which photographs papers, straightens them, and can make their text searchable.
+
+## How it is built
+
+- `engine/` does the work on files and knows nothing about screens. PdfBox-Android edits PDFs, PDFium draws and reads them, and Tesseract recognizes text.
+- `DocosModel.kt` holds what the person added and chose, and runs one job at a time. `Tool.kt` lists the tools.
+- `ui/` holds the screens, in Jetpack Compose. A stamp, signature, or page number is drawn on the preview and in the file by the same code.
+- `assets/tessdata/` holds the English and Nepali text recognition data, from [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast). The fonts come from `fonts/` at the top of the repository.
+
+The app copies a file into its own cache while a tool is open. It deletes that copy when the person leaves the tool. A file that they shared stays five minutes longer, so that the other app can read it. Every start clears what is left, except a scan that was waiting for the camera app when Android stopped DocOS. A job keeps running only while Android keeps the app open.
+
+Limits: 300 MB for each file, 2,000 pages, and 25 files in a batch. Text recognition needs a 64-bit phone, because Tesseract's packages have no 32-bit ARM build.
 
 ## Build
 
-You need JDK 17 or later and the Android SDK, with `ANDROID_HOME` set to its folder.
+You need JDK 21 and the Android SDK, with `ANDROID_HOME` set to its folder.
 
 ```bash
 cd android
-./gradlew assembleDebug                                  # a test build
-./gradlew assembleDebug -PdocosUrl=http://10.0.2.2:5001  # opens a copy on this computer, from the emulator
+./gradlew assembleDebug lintDebug
 ```
 
-The site address is `docosUrl` in `gradle.properties`, and `ANDROID_APP_HOST` in `app.py` must match it. If the site moves, change both, raise `versionCode` in `app/build.gradle.kts`, and release a new version.
+## Test
+
+With an emulator running, or a phone connected:
+
+```bash
+./gradlew connectedDebugAndroidTest
+```
+
+`EngineTest` runs every tool on real files and reads the results back. `ScreenTest` uses every tool through its screen, from an added file to the saved one. `app/src/androidTest/make_fixtures.py` makes the PDFs that they use.
 
 ## Release
 
@@ -32,18 +50,10 @@ keytool -genkeypair -keystore docos-release.jks -storetype PKCS12 -alias docos -
 
 The app is `app/build/outputs/apk/release/app-release.apk`. Raise `versionCode` for every release, and sign every release with the same key. Phones refuse an update signed with another key. Never commit the key or its password.
 
-## The address bar
+## Version 1.0.0
 
-The app fills the screen only when the site confirms that the app belongs to it, at `/.well-known/assetlinks.json`. Until then, or if the check fails, everything works with an address bar at the top.
-
-That file is `static/assetlinks.json`. It holds the app's name and the SHA-256 fingerprint of the signing key. To build the app for your own host, use your own `applicationId` and key, put both in the file, and set the two addresses above:
-
-```bash
-keytool -list -v -keystore docos-release.jks | grep SHA256
-```
-
-Google Play signs apps with a key of its own. If the app goes there, add that fingerprint, from Play Console, beside the first.
+Version 1.0.0 only opened the DocOS site full screen. Version 2.0.0 installs over it as an update. The site still answers at `/.well-known/assetlinks.json` with `static/assetlinks.json`, so that a phone with 1.0.0 shows no address bar. Both can go once nobody uses 1.0.0.
 
 ## Notices
 
-The app includes [Android Browser Helper](https://github.com/GoogleChrome/android-browser-helper) and the AndroidX libraries, under the Apache License 2.0.
+The licenses of everything inside the app are in `app/src/main/assets/licenses.txt`. The app shows them at the bottom of its first screen. Update that file when you add or change a library.
