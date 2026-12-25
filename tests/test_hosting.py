@@ -43,6 +43,77 @@ class HostingTests(TestCase):
         with docos._sqlite_connection(docos.QUOTA_DB_PATH) as connection:
             self.assertEqual(connection.execute("SELECT SUM(count) FROM export_quotas").fetchone()[0], 1)
 
+    def export(self, address, client=None, name="a.pdf"):
+        """One export through Render's proxies, whose last forwarded address is the same for every visitor."""
+        headers = {"X-Forwarded-For": f"{address}, 172.71.0.1, 10.20.0.5"}
+        if address:
+            headers["CF-Connecting-IP"] = address
+        return (client or docos.app.test_client()).post(
+            "/rotate/build", data={"pdf": (make_pdf(), name), "rotation": "90"}, headers=headers,
+            environ_base={"REMOTE_ADDR": "10.20.0.5"},
+        )
+
+    def public_host(self, browsers=2, exports=2):
+        environment = patch.dict(os.environ, {"RENDER": "true", "DOCOS_ISOLATE_PROCESSING": "0"})
+        environment.start()
+        self.addCleanup(environment.stop)
+        for name in ("DOCOS_SERVER_QUOTAS_ENABLED", "DOCOS_FREE_LIMITS"):
+            os.environ.pop(name, None)
+        for name, value in (("FREE_BROWSERS_PER_ADDRESS", browsers), ("FREE_EXPORTS_PER_DAY", exports)):
+            limit = patch.object(docos, name, value)
+            limit.start()
+            self.addCleanup(limit.stop)
+
+    def test_refusing_the_quota_cookie_does_not_avoid_the_daily_limit(self):
+        self.public_host()
+        responses = [self.export("8.8.0.1") for _ in range(3)]
+        self.assertEqual([response.status_code for response in responses], [200, 200, 429])
+        self.assertIn("allow them", responses[-1].get_data(as_text=True))
+
+    def test_people_sharing_an_address_do_not_lock_out_each_other_or_anyone_else(self):
+        self.public_host()
+        colleague = docos.app.test_client()
+        self.assertEqual(self.export("8.8.0.1", colleague).status_code, 200)
+        self.assertEqual([self.export("8.8.0.1").status_code for _ in range(2)], [200, 429])
+        self.assertEqual(self.export("8.8.0.1", colleague).status_code, 200)
+        self.assertEqual(self.export("8.8.0.2").status_code, 200)
+        # Moving to a full network does not interrupt a browser that has already exported today.
+        traveller = docos.app.test_client()
+        self.assertEqual([self.export(address, traveller).status_code for address in ("8.8.0.3", "8.8.0.1", "8.8.0.3")], [200, 200, 429])
+
+    def test_failed_exports_give_the_address_its_place_back(self):
+        self.public_host(browsers=1)
+        self.assertEqual([self.export("8.8.0.1", name="a.txt").status_code for _ in range(3)], [400] * 3)
+        self.assertEqual([self.export("8.8.0.1").status_code for _ in range(2)], [200, 429])
+
+    def test_client_address_ignores_what_a_visitor_can_forge(self):
+        def address(remote, headers=None, **environment):
+            with patch.dict(os.environ, environment), \
+                    docos.app.test_request_context("/", headers=headers, environ_base={"REMOTE_ADDR": remote}):
+                return docos._client_address()
+
+        forged = {"CF-Connecting-IP": "8.8.0.9", "True-Client-IP": "8.8.0.9", "X-Forwarded-For": "8.8.0.9"}
+        self.assertEqual(address("8.8.0.1", forged), "8.8.0.1")
+        self.assertEqual(address("10.0.0.5", {"CF-Connecting-IP": "8.8.0.1"}, RENDER="true"), "8.8.0.1")
+        # Without a trustworthy address nobody shares a count by accident.
+        self.assertIsNone(address("10.0.0.5", {"X-Forwarded-For": "8.8.0.9"}, RENDER="true"))
+        self.assertIsNone(address("10.0.0.5", {"CF-Connecting-IP": "not an address"}, RENDER="true"))
+        self.assertIsNone(address("127.0.0.1"))
+        self.assertEqual(address("2606:4700:1:2:3:4:5:6"), address("2606:4700:1:2::9"))
+        self.assertNotEqual(address("2606:4700:1:2::9"), address("2606:4700:1:3::9"))
+        self.assertEqual(address("::ffff:8.8.0.1"), "8.8.0.1")
+
+    def test_quota_records_hold_no_address_and_only_the_current_day(self):
+        self.public_host()
+        docos._reserve_export_quota("2000-01-01", "old", "8.8.0.1")
+        self.export("8.8.0.1")
+        with docos._sqlite_connection(docos.QUOTA_DB_PATH) as connection:
+            rows = connection.execute("SELECT * FROM export_quotas").fetchall()
+        self.assertEqual({row[0] for row in rows}, {docos.date.today().isoformat()})
+        self.assertEqual(len(rows), 2)
+        self.assertNotIn("8.8.0.1", str(rows))
+        self.assertIn("network address", self.client.get("/privacy").get_data(as_text=True))
+
     def test_previews_and_inspections_do_not_use_the_export_quota(self):
         with patch.dict(os.environ, {"DOCOS_SERVER_QUOTAS_ENABLED": "1"}), patch.object(docos, "FREE_EXPORTS_PER_DAY", 1):
             for path in ("/redact/preview", "/forms/inspect", "/metadata/inspect", "/pdf/preview-pages") * 2:

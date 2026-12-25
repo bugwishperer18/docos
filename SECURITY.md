@@ -13,7 +13,7 @@ Allow time for acknowledgement and remediation before public disclosure. DocOS d
 ## Security Boundaries
 
 - Uploaded documents are processed for the request and are not intentionally retained.
-- Hosted deployments persist operational records such as hashed quota identifiers, aggregate analytics, and license/payment references. They do not intentionally store document contents or filenames.
+- Hosted deployments persist operational records such as hashed quota identifiers, a daily keyed hash of each exporting network address, aggregate analytics, and license/payment references. They do not intentionally store document contents or filenames.
 - Document jobs, page previews, and metadata inspection run in bounded child processes when `DOCOS_ISOLATE_PROCESSING=1`. The container image turns this on.
 - Outside production, DocOS answers only to addresses, local-only names, and the hosts in `DOCOS_ALLOWED_HOSTS` or `DOCOS_PUBLIC_URL`.
 - Payment webhooks are refused until their signing secret is set, in every environment.

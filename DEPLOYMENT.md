@@ -54,6 +54,7 @@ DOCOS_SERVER_QUOTAS_ENABLED=1
 DOCOS_FREE_LIMITS=1
 DOCOS_BATCH_FREE_UNTIL=2027-03-31
 DOCOS_FREE_EXPORTS_PER_DAY=10
+DOCOS_FREE_BROWSERS_PER_ADDRESS=20
 DOCOS_MAX_PDF_PAGES=500
 DOCOS_MAX_PREVIEW_PAGES=80
 DOCOS_STRIPE_WEBHOOK_TOLERANCE_SECONDS=300
@@ -93,6 +94,14 @@ In production mode every host name is accepted unless this is set.
 
 Production mode limits each browser to `DOCOS_FREE_EXPORTS_PER_DAY` exports and keeps Batch for Pro, because anyone can reach a public host. A copy outside production mode has neither limit. Set `DOCOS_FREE_LIMITS=0` to lift them on a host that only people you trust can reach. While `DOCOS_PAYMENTS_ENABLED=1`, the limits stay on.
 
+The server counts exports by a signed cookie. A script that refuses the cookie looks like a new browser each time, so one network address may bring only `DOCOS_FREE_BROWSERS_PER_ADDRESS` browsers a day. A browser that has already exported today is not affected by others at its address. Raise the number if many people share one address. IPv6 addresses count by /64 network. This does not stop someone who can switch between many addresses or networks.
+
+- **On Render** the address comes from `CF-Connecting-IP`, which Render's Cloudflare edge sets. `X-Forwarded-For` ends with Render's own balancer there.
+- **On other hosts** it is the last address in `X-Forwarded-For`, so the proxy in front of DocOS must add the visitor's address. If a second proxy or a CDN stands in front of that one, visitors share its address and can use up the number together.
+- When DocOS cannot tell a public address, it applies only the cookie limit and logs `client_address_unknown`.
+
+The counts are in `DOCOS_QUOTA_DB`. Without a persistent disk they start again whenever the host restarts.
+
 While Pro is not on sale, such a host opens Batch to everyone for a limited time and says so on the Batch page. The daily limit still applies, and Watch Folder still needs Pro. `DOCOS_BATCH_FREE_UNTIL` sets the last day as `YYYY-MM-DD`, by the server's clock. Without it, the date is `BATCH_FREE_UNTIL` in `app.py`. Leave it empty to end the offer now. After the last day, Batch leaves the menus, search and sitemap, and people with a license key can still use it at `/batch`.
 
 ## Host Checklist
@@ -124,6 +133,7 @@ Run these after deploy:
 ## Operations
 
 - Send application logs to a retained log service and alert on repeated `processor_failed`, `quota_release_failed`, HTTP 429, and HTTP 503 events. Operational event logs intentionally exclude document names and contents.
+- Backups include the day's quota codes, which are keyed hashes of network addresses. Delete old backups.
 - Create encrypted off-host backups with `python scripts/backup_state.py --output /secure/backups` and test restoration on a non-production host at least quarterly.
 - Stop all DocOS processes before running `python scripts/restore_state.py BACKUP_DIRECTORY --confirm`.
 - Rebuild promptly after High or Critical PDF, image, LibreOffice, OCRmyPDF, Ghostscript, or Tesseract security updates.

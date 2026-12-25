@@ -128,6 +128,7 @@ DOCOS_MAX_PREVIEW_PAGES=80
 DOCOS_SERVER_QUOTAS_ENABLED=1
 DOCOS_FREE_LIMITS=1
 DOCOS_FREE_EXPORTS_PER_DAY=10
+DOCOS_FREE_BROWSERS_PER_ADDRESS=20
 DOCOS_FORCE_HSTS=1
 DOCOS_ANALYTICS_ENABLED=1
 DOCOS_ANALYTICS_DB=/tmp/docos-analytics.sqlite3
@@ -187,7 +188,7 @@ See `DEPLOYMENT.md` for the production checklist before publishing DocOS.
 
 Before pushing to GitHub, run `./scripts/preflight.sh`. It checks tests, Python compilation, JavaScript syntax, Git state, CI files, and deployment files. Once an empty GitHub repo exists, `./scripts/publish.sh https://github.com/YOUR_ACCOUNT/docos.git` runs the local checks, configures `origin`, and pushes `main`.
 
-DocOS has no daily export limit and leaves Batch open when it is not in production mode. `DOCOS_FREE_LIMITS=1` or `0` turns both limits on or off on any copy that is not selling Pro. On a shared public host, enable `DOCOS_SERVER_QUOTAS_ENABLED=1` and set `DOCOS_FREE_EXPORTS_PER_DAY=10` so the server enforces the free daily export allowance with a signed browser token. Quotas never use uploaded filenames or document contents.
+DocOS has no daily export limit and leaves Batch open when it is not in production mode. `DOCOS_FREE_LIMITS=1` or `0` turns both limits on or off on any copy that is not selling Pro. In production mode the server enforces the daily allowance, `DOCOS_FREE_EXPORTS_PER_DAY`, with a signed browser token. `DOCOS_FREE_BROWSERS_PER_ADDRESS` limits how many browsers one network address can bring in a day, so refusing the token does not help. `DOCOS_SERVER_QUOTAS_ENABLED=1` or `0` turns this server check on or off. Quotas never use uploaded filenames or document contents.
 
 ## SEO URLs
 
@@ -256,7 +257,7 @@ DocOS includes a production-oriented Pro licensing foundation.
 - Completed Stripe payment webhooks generate a Pro license automatically. Buyers can activate from the checkout return page using the same email address used at checkout.
 - If SMTP is configured, buyers can recover Pro access by email without exposing raw license keys.
 
-For persistent licenses on a host, point `DOCOS_LICENSE_DB` at a mounted disk path. Hosted quota state also needs a persistent `DOCOS_QUOTA_DB`; quota identifiers are keyed hashes and do not contain filenames or document data.
+For persistent licenses on a host, point `DOCOS_LICENSE_DB` at a mounted disk path. Hosted quota state also needs a persistent `DOCOS_QUOTA_DB`; quota identifiers are keyed hashes of a random browser token or of a network address and the day, and do not contain filenames or document data.
 
 ## Backup And Recovery
 

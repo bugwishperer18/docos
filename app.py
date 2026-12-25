@@ -98,6 +98,8 @@ AUTH_RATE_LIMIT_REQUESTS = int(os.environ.get("DOCOS_AUTH_RATE_LIMIT_REQUESTS", 
 RATE_LIMIT_DB_PATH = os.environ.get("DOCOS_RATE_LIMIT_DB", str(Path(tempfile.gettempdir()) / "docos-rate-limit.sqlite3"))
 QUOTA_DB_PATH = os.environ.get("DOCOS_QUOTA_DB", str(Path(tempfile.gettempdir()) / "docos-quotas.sqlite3"))
 FREE_EXPORTS_PER_DAY = int(os.environ.get("DOCOS_FREE_EXPORTS_PER_DAY", "10"))
+# A browser that refuses the quota cookie looks new on every export, so one address may only bring this many a day.
+FREE_BROWSERS_PER_ADDRESS = int(os.environ.get("DOCOS_FREE_BROWSERS_PER_ADDRESS", "20"))
 # The last day on which Batch is open to everyone on a host with free limits. DOCOS_BATCH_FREE_UNTIL overrides it.
 BATCH_FREE_UNTIL = "2027-03-31"
 PRODUCTION_ENV_VALUES = {"production", "prod"}
@@ -627,7 +629,7 @@ LEGAL_PAGES = {
         "summary": "DocOS is designed to process documents for the current request without building a document history.",
         "sections": [
             ("Document handling", "Uploaded documents are processed only to perform the action you request. DocOS does not intentionally retain document contents or filenames after the request finishes."),
-            ("Operational data", "A hosted deployment may keep aggregate tool counts, quota tokens, payment references, and license records. These records do not include document contents. Server logs may temporarily contain standard request metadata."),
+            ("Operational data", "A hosted deployment may keep aggregate tool counts, quota tokens, payment references, and license records. These records do not include document contents. To apply the daily export limit, it also counts the browsers that export from each network address. It stores a keyed code instead of the address, uses a new code each day, and deletes the old ones when the next day's first export arrives. Server logs may temporarily contain standard request metadata."),
             ("Payments and email", "Stripe processes checkout and billing information under its own privacy terms. DocOS stores only the identifiers needed to fulfill and manage Pro access. Recovery email is sent only when requested."),
             ("Your choices", "Use a trusted local installation for the strongest local-first workflow. Review downloaded files before sharing and avoid uploading documents to a deployment you do not trust."),
         ],
@@ -748,7 +750,7 @@ def _payments_enabled():
 
 
 def _server_quotas_enabled():
-    return _env_flag("DOCOS_SERVER_QUOTAS_ENABLED", False)
+    return _env_flag("DOCOS_SERVER_QUOTAS_ENABLED", _is_production())
 
 
 def _free_limits_enabled():
@@ -1122,7 +1124,7 @@ def _setup_context():
             "Server export quotas",
             _server_quotas_enabled() or not _free_limits_enabled(),
             "This copy has no daily export limit, and Batch is open to everyone who can reach it." if not _free_limits_enabled()
-            else f"Hosted free exports are capped at {FREE_EXPORTS_PER_DAY} per browser per day." if _server_quotas_enabled()
+            else f"Hosted free exports are capped at {FREE_EXPORTS_PER_DAY} per browser per day, for up to {FREE_BROWSERS_PER_ADDRESS} browsers per network address." if _server_quotas_enabled()
             else "Browser-local free export meter is active; hosted server quotas are off.",
             "Set DOCOS_FREE_LIMITS=1 and DOCOS_SERVER_QUOTAS_ENABLED=1 on shared public deployments.",
         ),
@@ -1229,45 +1231,74 @@ def _ensure_quota_db():
         _quota_db_ready = True
 
 
-def _reserve_export_quota(day, quota_id):
+def _client_address():
+    """The visitor's public address, or None when it cannot be told apart from a proxy or a private network."""
+    address = request.remote_addr
+    if os.environ.get("RENDER") or os.environ.get("RENDER_SERVICE_ID"):
+        # Render appends its own balancer to X-Forwarded-For, so remote_addr is shared by every visitor.
+        # Its Cloudflare edge sets this header and refuses requests that bring their own. Other hosts do not.
+        address = request.headers.get("CF-Connecting-IP")
+    try:
+        parsed = ipaddress.ip_address((address or "").strip())
+    except ValueError:
+        return None
+    parsed = getattr(parsed, "ipv4_mapped", None) or parsed
+    if not parsed.is_global:
+        return None
+    # One IPv6 connection usually has a whole /64 to pick addresses from.
+    return str(parsed) if parsed.version == 4 else str(ipaddress.ip_network(f"{parsed}/64", strict=False))
+
+
+def _quota_count(connection, day, key):
+    row = connection.execute("SELECT count FROM export_quotas WHERE day = ? AND quota_id_hash = ?", (day, key)).fetchone()
+    return row[0] if row else 0
+
+
+def _reserve_export_quota(day, quota_id, address=None):
+    """Count an export. Returns the outcome, and the address hash if this was the browser's first export today."""
     _ensure_quota_db()
     quota_hash = _quota_id_hash(quota_id)
+    # The day is part of the hash, so an address cannot be followed from one day to the next.
+    address_hash = _quota_id_hash(f"address:{day}:{address}") if address else None
+    add_one = """
+        INSERT INTO export_quotas(day, quota_id_hash, count, updated_at)
+        VALUES (?, ?, 1, ?)
+        ON CONFLICT(day, quota_id_hash) DO UPDATE SET
+            count = count + 1,
+            updated_at = excluded.updated_at
+        """
     with _sqlite_connection(QUOTA_DB_PATH) as connection:
         connection.execute("BEGIN IMMEDIATE")
-        row = connection.execute(
-            "SELECT count FROM export_quotas WHERE day = ? AND quota_id_hash = ?",
-            (day, quota_hash),
-        ).fetchone()
-        if row and row[0] >= FREE_EXPORTS_PER_DAY:
-            return False
-        connection.execute(
-            """
-            INSERT INTO export_quotas(day, quota_id_hash, count, updated_at)
-            VALUES (?, ?, 1, ?)
-            ON CONFLICT(day, quota_id_hash) DO UPDATE SET
-                count = count + 1,
-                updated_at = excluded.updated_at
-            """,
-            (day, quota_hash, int(time.time())),
-        )
-        if secrets.randbelow(100) == 0:
-            connection.execute("DELETE FROM export_quotas WHERE day < ?", (day,))
-    return True
+        connection.execute("DELETE FROM export_quotas WHERE day < ?", (day,))
+        count = _quota_count(connection, day, quota_hash)
+        if count >= FREE_EXPORTS_PER_DAY:
+            return "browser_limit", None
+        # A browser already exporting today is never held back by others at its address.
+        if count:
+            address_hash = None
+        if address_hash and _quota_count(connection, day, address_hash) >= FREE_BROWSERS_PER_ADDRESS:
+            return "address_limit", None
+        for key in filter(None, (quota_hash, address_hash)):
+            connection.execute(add_one, (day, key, int(time.time())))
+    return "reserved", address_hash
 
 
-def _release_export_quota(day, quota_id):
+def _release_export_quota(day, quota_id, address_hash=None):
     _ensure_quota_db()
     quota_hash = _quota_id_hash(quota_id)
+    take_one = """
+        UPDATE export_quotas
+        SET count = CASE WHEN count > 0 THEN count - 1 ELSE 0 END,
+            updated_at = ?
+        WHERE day = ? AND quota_id_hash = ?
+        """
     with _sqlite_connection(QUOTA_DB_PATH) as connection:
-        connection.execute(
-            """
-            UPDATE export_quotas
-            SET count = CASE WHEN count > 0 THEN count - 1 ELSE 0 END,
-                updated_at = ?
-            WHERE day = ? AND quota_id_hash = ?
-            """,
-            (int(time.time()), day, quota_hash),
-        )
+        connection.execute("BEGIN IMMEDIATE")
+        connection.execute(take_one, (int(time.time()), day, quota_hash))
+        # Give the address its place back only if this browser has no other export today. If two overlapping first exports
+        # both fail, the place can stay taken until tomorrow. Avoiding that would mean storing which browser used which address.
+        if address_hash and not _quota_count(connection, day, quota_hash):
+            connection.execute(take_one, (int(time.time()), day, address_hash))
 
 
 @contextmanager
@@ -2523,13 +2554,22 @@ def _server_export_quota():
     g.docos_quota_token = token
     g.docos_quota_id = quota_id
     g.docos_quota_day = date.today().isoformat()
+    address = _client_address()
+    if address is None and _is_production():
+        _operational_event("client_address_unknown", level="warning", endpoint=request.endpoint)
     try:
-        reserved = _reserve_export_quota(g.docos_quota_day, quota_id)
+        outcome, g.docos_quota_address_hash = _reserve_export_quota(g.docos_quota_day, quota_id, address)
     except sqlite3.Error:
         if _is_production():
             return make_response("Export quota protection is temporarily unavailable. Please try again shortly.", 503)
         raise
-    if not reserved:
+    if outcome == "address_limit":
+        return make_response(
+            "Too many browsers on your network have exported from DocOS today. If your browser blocks cookies, allow them "
+            "for this site. Otherwise, try again tomorrow or use another network.",
+            429,
+        )
+    if outcome == "browser_limit":
         return make_response(
             f"You have used all {FREE_EXPORTS_PER_DAY} of today's exports. "
             + ("Upgrade to Pro for unlimited exports." if _payments_enabled() else "You can export again tomorrow."),
@@ -2543,7 +2583,7 @@ def _server_export_quota():
 def _settle_export_quota(response):
     if response.status_code >= 400 and getattr(g, "docos_quota_reserved", False):
         try:
-            _release_export_quota(g.docos_quota_day, g.docos_quota_id)
+            _release_export_quota(g.docos_quota_day, g.docos_quota_id, g.docos_quota_address_hash)
         except sqlite3.Error:
             app.logger.exception("quota_release_failed")
     return response
