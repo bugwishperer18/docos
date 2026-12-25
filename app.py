@@ -2516,7 +2516,9 @@ def _rate_limit():
         f"{scope}:{client}".encode("utf-8"),
         hashlib.sha256,
     ).hexdigest()
-    bucket = int(time.time() // window_seconds)
+    # The second a window starts, so that counts for windows of different lengths can be cleaned up together.
+    now_seconds = int(time.time())
+    bucket = now_seconds - now_seconds % window_seconds
     try:
         _ensure_rate_limit_db()
         with _sqlite_connection(RATE_LIMIT_DB_PATH) as connection:
@@ -2529,7 +2531,7 @@ def _rate_limit():
                 (bucket, client_hash),
             ).fetchone()[0]
             if secrets.randbelow(100) == 0:
-                connection.execute("DELETE FROM rate_limits WHERE bucket < ?", (bucket - 2,))
+                connection.execute("DELETE FROM rate_limits WHERE bucket < ?", (now_seconds - 2 * max(RATE_LIMIT_WINDOW_SECONDS, AUTH_RATE_LIMIT_WINDOW_SECONDS),))
     except sqlite3.Error:
         if _is_production():
             return "Request protection is temporarily unavailable. Please try again shortly.", 503

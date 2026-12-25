@@ -120,6 +120,15 @@ class HostingTests(TestCase):
             self.assertEqual((sign_ins[1] == 429, sign_ins[2]), (False, 429))
             self.assertNotEqual(visit("8.8.0.2", "POST", "/admin/login"), 429)
 
+    def test_visiting_pages_does_not_reset_the_sign_in_limit(self):
+        with patch.object(docos, "AUTH_RATE_LIMIT_REQUESTS", 1), patch.object(docos.time, "time", return_value=1_800_000_000), \
+                patch.object(docos.secrets, "randbelow", return_value=0):  # Clean up old counts on every request.
+            first = self.client.post("/admin/login").status_code
+            self.client.get("/privacy")
+            second = self.client.post("/admin/login").status_code
+        self.assertNotEqual(first, 429)
+        self.assertEqual(second, 429)
+
     def test_rate_limit_tells_people_on_a_home_network_apart(self):
         with patch.object(docos, "RATE_LIMIT_REQUESTS", 1), patch.object(docos.time, "time", return_value=1_800_000_000):
             codes = [self.client.get("/privacy", environ_base={"REMOTE_ADDR": address}).status_code

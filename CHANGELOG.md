@@ -8,6 +8,7 @@ Significant product and operational changes are documented here. Dates use UTC.
 - Batch is open to everyone on public hosts for a limited time, and its page says until when. The daily export limit still applies. Afterwards Batch leaves the menus unless Pro is on sale. `DOCOS_BATCH_FREE_UNTIL` changes the last day.
 - The server now enforces the daily export limit on every public host, not only where `DOCOS_SERVER_QUOTAS_ENABLED=1` was set. Refusing cookies no longer avoids it: one network address may bring 20 browsers a day, which `DOCOS_FREE_BROWSERS_PER_ADDRESS` changes. The server keeps a keyed code for the address until the next day. Copies people run for themselves still have no limit.
 - Each visitor to a copy on Render now has their own request and sign-in limits. Before, all visitors shared them, so one busy visitor could block everyone.
+- Fixed ordinary page visits sometimes resetting the sign-in limit early.
 - Added an Android app that opens the DocOS site full screen from its own icon.
 
 ## 1.0.0 - 2026-12-24
