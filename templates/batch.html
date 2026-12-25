@@ -1,0 +1,400 @@
+{% extends "_base.html" %}
+{% from "_band.html" import band %}
+{% set scripts = ["preview-tool.js", "output-filename-tool.js", "compress-tool.js", "batch-tool.js", "batch-tabs.js"] %}
+{% macro pro_gate() %}{% if free_limits %}<div class="pro-gate" data-pro-gate>
+        <strong>Batch needs DocOS Pro</strong>
+        {% if payments_enabled %}
+        <span>Activate DocOS Pro to run batch workflows.</span>
+        {% else %}
+        <span>Activate DocOS Pro with a license key from this host. A copy you run yourself has Batch open: <a href="{{ source_url }}">get DocOS</a>.</span>
+        {% endif %}
+        <a class="secondary link-button" href="/pro">Activate Pro</a>
+      </div>{% endif %}{% endmacro %}
+{% block title %}Batch{% endblock %}
+{% block page %}
+{% include "_topbar.html" %}
+{{ band("Batch", "Run one job on up to 25 PDFs and download them together in a ZIP.", "batch") }}
+{% include "_messages.html" %}
+
+  {% if watch_result %}
+    <div class="alert success-alert" role="status">
+      <strong>Watch Folder run complete</strong>
+      <span>{{ watch_result.processed }} of {{ watch_result.total }} PDFs processed with {{ watch_result.workflow }}. Output folder: {{ watch_result.output }}{% if watch_result.failed %}. {{ watch_result.failed }} files need review in the CSV report.{% endif %}</span>
+    </div>
+  {% endif %}
+
+  <nav class="workflow-tabs" aria-label="Batch workflows">
+    <a class="active" href="#batch-compress">Compress</a>
+    <a href="#batch-stamp">Stamp</a>
+    <a href="#batch-convert">Convert</a>
+    <a href="#batch-organize">Organize</a>
+    <a href="#batch-lock">Lock</a>
+    {% if ocr_installed() %}
+    <a href="#batch-ocr">OCR</a>
+    {% endif %}
+    <a href="#watch-folder">Watch</a>
+  </nav>
+
+  <form id="batch-compress" class="builder" action="/batch/compress" method="post" enctype="multipart/form-data" data-pro-required="true">
+    <input type="hidden" name="entitlement_token" data-entitlement-field>
+    <section class="panel upload-panel">
+      <div class="panel-heading">
+        <h2>Add PDFs</h2>
+        <span id="batch-count" class="count-pill">0 PDFs</span>
+      </div>
+      <label id="batch-dropzone" class="dropzone">
+        <input id="batch-pdfs" name="pdfs" type="file" accept="application/pdf,.pdf" multiple required>
+        <strong>Add PDFs</strong>
+        <small>Up to 25 files per batch. One password is tried on every encrypted PDF.</small>
+      </label>
+      <div id="batch-empty-state" class="empty-state compact-empty">
+        <strong>No PDFs selected yet</strong>
+        <span>Selected files appear here with size and order.</span>
+      </div>
+      <ol id="batch-list" class="file-list"></ol>
+      <label class="field"><span>Password if encrypted</span><input name="password" type="password" autocomplete="off"></label>
+    </section>
+
+    <aside class="panel settings-panel">
+      <h2>Batch Compress</h2>
+      {{ pro_gate() }}
+      <label class="field">
+        <span>Compression level</span>
+        <select name="mode">
+          <option value="balanced" selected>Balanced</option>
+          <option value="standard">Standard, preserve quality</option>
+          <option value="small">Small file</option>
+          <option value="smallest">Smallest file</option>
+        </select>
+      </label>
+      <div class="inline-fields" data-target-size-group>
+        <label class="field"><span>Target size per PDF</span><input name="target_size" type="number" min="0.04" step="0.01" placeholder="e.g. 8" inputmode="decimal" data-target-size></label>
+        <label class="field"><span>Unit</span><select name="target_unit" data-target-unit><option value="MB" selected>MB</option><option value="KB">KB</option></select></label>
+      </div>
+      <p class="fine-print" data-target-size-help>Minimum target: 0.04 MB. Exact target sizes are not always possible.</p>
+      <label class="field"><span>ZIP filename</span><input name="output_filename" type="text" value="docos-batch-compress.zip"></label>
+      <div class="summary">
+        <div><span>Files</span><strong id="batch-summary-count">0</strong></div>
+        <div><span>Total size</span><strong id="batch-summary-size">0 KB</strong></div>
+        <div><span>Output</span><strong>ZIP</strong></div>
+      </div>
+      <p class="fine-print">Some PDFs may compress less than others. The ZIP includes a CSV report for each file.</p>
+      <button id="batch-build-button" class="primary" type="submit" disabled>Download batch ZIP</button>
+    </aside>
+  </form>
+
+  <form id="batch-stamp" class="builder batch-secondary" action="/batch/stamp" method="post" enctype="multipart/form-data" data-pro-required="true">
+    <input type="hidden" name="entitlement_token" data-entitlement-field>
+    <section class="panel upload-panel">
+      <div class="panel-heading">
+        <h2>Add PDFs</h2>
+        <span id="stamp-batch-count" class="count-pill">0 PDFs</span>
+      </div>
+      <label id="stamp-batch-dropzone" class="dropzone">
+        <input id="stamp-batch-pdfs" name="pdfs" type="file" accept="application/pdf,.pdf" multiple required>
+        <strong>Add PDFs</strong>
+        <small>Apply the same text or image overlay to up to 25 PDFs.</small>
+      </label>
+      <div id="stamp-batch-empty-state" class="empty-state compact-empty">
+        <strong>No PDFs selected yet</strong>
+        <span>Selected files appear here with size and order.</span>
+      </div>
+      <ol id="stamp-batch-list" class="file-list"></ol>
+      <label class="field"><span>Password if encrypted</span><input name="password" type="password" autocomplete="off"></label>
+    </section>
+
+    <aside class="panel settings-panel">
+      <h2>Batch Stamp</h2>
+      {{ pro_gate() }}
+      <div class="signature-tabs" role="group" aria-label="Stamp type">
+        <label><input type="radio" name="stamp_type" value="text" checked> Text</label>
+        <label><input type="radio" name="stamp_type" value="image"> Image</label>
+      </div>
+      <label class="field"><span>Stamp text</span><input name="stamp_text" type="text" value="CONFIDENTIAL"></label>
+      <label class="field"><span>Stamp image</span><input name="stamp_image" type="file" accept="image/*"></label>
+      <label class="field">
+        <span>Apply to</span>
+        <select name="page_mode">
+          <option value="all" selected>Every page</option>
+          <option value="single">One page</option>
+        </select>
+      </label>
+      <div class="inline-fields">
+        <label class="field"><span>Page number</span><input name="page_number" type="number" min="1" value="1"></label>
+        <label class="field"><span>Opacity</span><input name="opacity" type="number" min="0.05" max="1" step="0.05" value="0.25"></label>
+      </div>
+      <label class="field">
+        <span>Position</span>
+        <select name="placement">
+          <option value="center" selected>Center</option>
+          <option value="top-left">Top left</option>
+          <option value="top-center">Top center</option>
+          <option value="top-right">Top right</option>
+          <option value="bottom-left">Bottom left</option>
+          <option value="bottom-center">Bottom center</option>
+          <option value="bottom-right">Bottom right</option>
+        </select>
+      </label>
+      <div class="inline-fields">
+        <label class="field"><span>Text size</span><input name="font_size" type="number" min="8" max="180" value="42"></label>
+        <label class="field"><span>Image width (%)</span><input name="width_pct" type="number" min="5" max="95" value="32"></label>
+      </div>
+      <label class="field"><span>Rotation</span><input name="rotation" type="number" min="-90" max="90" value="0"></label>
+      <label class="field"><span>ZIP filename</span><input name="output_filename" type="text" value="docos-batch-stamp.zip"></label>
+      <div class="summary">
+        <div><span>Files</span><strong id="stamp-batch-summary-count">0</strong></div>
+        <div><span>Total size</span><strong id="stamp-batch-summary-size">0 KB</strong></div>
+        <div><span>Output</span><strong>ZIP</strong></div>
+      </div>
+      <p class="fine-print">The ZIP includes stamped PDFs and a CSV report. For image stamps, upload PNG or another browser-readable image file.</p>
+      <button id="stamp-batch-build-button" class="primary" type="submit" disabled>Download stamped ZIP</button>
+    </aside>
+  </form>
+
+  <form id="batch-convert" class="builder batch-secondary" action="/batch/convert" method="post" enctype="multipart/form-data" data-pro-required="true">
+    <input type="hidden" name="entitlement_token" data-entitlement-field>
+    <section class="panel upload-panel">
+      <div class="panel-heading">
+        <h2>Add PDFs</h2>
+        <span id="convert-batch-count" class="count-pill">0 PDFs</span>
+      </div>
+      <label id="convert-batch-dropzone" class="dropzone">
+        <input id="convert-batch-pdfs" name="pdfs" type="file" accept="application/pdf,.pdf" multiple required>
+        <strong>Add PDFs</strong>
+        <small>Convert each page into JPG files inside organized folders.</small>
+      </label>
+      <div id="convert-batch-empty-state" class="empty-state compact-empty">
+        <strong>No PDFs selected yet</strong>
+        <span>Selected files appear here with size and order.</span>
+      </div>
+      <ol id="convert-batch-list" class="file-list"></ol>
+    </section>
+
+    <aside class="panel settings-panel">
+      <h2>Batch Convert</h2>
+      {{ pro_gate() }}
+      <label class="field">
+        <span>Conversion</span>
+        <select name="conversion">
+          <option value="pdf-to-jpg" selected>PDF pages to JPG</option>
+          <option value="pdf-to-docx">PDF text to DOCX</option>
+        </select>
+      </label>
+      <label class="field"><span>Password if encrypted</span><input name="password" type="password"></label>
+      <div class="inline-fields">
+        <label class="field"><span>Render scale</span><input name="scale" type="number" min="0.5" max="4" step="0.25" value="2"></label>
+        <label class="field"><span>JPG quality</span><input name="quality" type="number" min="30" max="95" step="1" value="88"></label>
+      </div>
+      <label class="field"><span>ZIP filename</span><input name="output_filename" type="text" value="docos-batch-convert.zip"></label>
+      <div class="summary">
+        <div><span>Files</span><strong id="convert-batch-summary-count">0</strong></div>
+        <div><span>Total size</span><strong id="convert-batch-summary-size">0 KB</strong></div>
+        <div><span>Output</span><strong>JPG ZIP</strong></div>
+      </div>
+      <p class="fine-print">PDF to DOCX is a text-first export. Scanned files should go through OCR first for better results.</p>
+      <button id="convert-batch-build-button" class="primary" type="submit" disabled>Download conversion ZIP</button>
+    </aside>
+  </form>
+
+  <form id="batch-organize" class="builder batch-secondary" action="/batch/organize" method="post" enctype="multipart/form-data" data-pro-required="true">
+    <input type="hidden" name="entitlement_token" data-entitlement-field>
+    <section class="panel upload-panel">
+      <div class="panel-heading">
+        <h2>Add PDFs</h2>
+        <span id="organize-batch-count" class="count-pill">0 PDFs</span>
+      </div>
+      <label id="organize-batch-dropzone" class="dropzone">
+        <input id="organize-batch-pdfs" name="pdfs" type="file" accept="application/pdf,.pdf" multiple required>
+        <strong>Add PDFs</strong>
+        <small>Apply one page plan to every PDF in the batch.</small>
+      </label>
+      <div id="organize-batch-empty-state" class="empty-state compact-empty">
+        <strong>No PDFs selected yet</strong>
+        <span>Selected files appear here with size and order.</span>
+      </div>
+      <ol id="organize-batch-list" class="file-list"></ol>
+    </section>
+
+    <aside class="panel settings-panel">
+      <h2>Batch Organize</h2>
+      {{ pro_gate() }}
+      <label class="field"><span>Password if encrypted</span><input name="password" type="password"></label>
+      <label class="field"><span>Page order</span><input name="page_order" type="text" value="all" placeholder="all or 3, 1-2, 5"></label>
+      <label class="field"><span>Remove pages</span><input name="remove_pages" type="text" placeholder="4, 9-12"></label>
+      <div class="inline-fields">
+        <label class="field"><span>Rotate right</span><input name="rotate_right" type="text" placeholder="2, 5-7"></label>
+        <label class="field"><span>Rotate left</span><input name="rotate_left" type="text" placeholder="3"></label>
+      </div>
+      <label class="field"><span>Rotate 180 degrees</span><input name="rotate_180" type="text" placeholder="8, 10"></label>
+      <label class="field"><span>ZIP filename</span><input name="output_filename" type="text" value="docos-batch-organize.zip"></label>
+      <div class="summary">
+        <div><span>Files</span><strong id="organize-batch-summary-count">0</strong></div>
+        <div><span>Total size</span><strong id="organize-batch-summary-size">0 KB</strong></div>
+        <div><span>Output</span><strong>PDF ZIP</strong></div>
+      </div>
+      <p class="fine-print">Use ranges that exist in every selected PDF. Descending ranges such as 10-8 are supported.</p>
+      <button id="organize-batch-build-button" class="primary" type="submit" disabled>Download organized ZIP</button>
+    </aside>
+  </form>
+
+  <form id="batch-lock" class="builder batch-secondary" action="/batch/lock" method="post" enctype="multipart/form-data" data-pro-required="true">
+    <input type="hidden" name="entitlement_token" data-entitlement-field>
+    <section class="panel upload-panel">
+      <div class="panel-heading">
+        <h2>Add PDFs</h2>
+        <span id="lock-batch-count" class="count-pill">0 PDFs</span>
+      </div>
+      <label id="lock-batch-dropzone" class="dropzone">
+        <input id="lock-batch-pdfs" name="pdfs" type="file" accept="application/pdf,.pdf" multiple required>
+        <strong>Add PDFs</strong>
+        <small>Encrypt every PDF with the same password.</small>
+      </label>
+      <div id="lock-batch-empty-state" class="empty-state compact-empty">
+        <strong>No PDFs selected yet</strong>
+        <span>Selected files appear here with size and order.</span>
+      </div>
+      <ol id="lock-batch-list" class="file-list"></ol>
+      <label class="field"><span>Current password if already encrypted</span><input name="current_password" type="password" autocomplete="off"></label>
+    </section>
+
+    <aside class="panel settings-panel">
+      <h2>Batch Lock</h2>
+      {{ pro_gate() }}
+      <label class="field"><span>New password</span><input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+      <label class="field"><span>Confirm password</span><input name="confirm_password" type="password" minlength="8" autocomplete="new-password" required></label>
+      <label class="field"><span>ZIP filename</span><input name="output_filename" type="text" value="docos-batch-lock.zip"></label>
+      <div class="summary">
+        <div><span>Files</span><strong id="lock-batch-summary-count">0</strong></div>
+        <div><span>Total size</span><strong id="lock-batch-summary-size">0 KB</strong></div>
+        <div><span>Output</span><strong>PDF ZIP</strong></div>
+      </div>
+      <p class="fine-print">Forgotten passwords cannot be recovered. Store the password somewhere safe.</p>
+      <button id="lock-batch-build-button" class="primary" type="submit" disabled>Download protected ZIP</button>
+    </aside>
+  </form>
+
+  {% if ocr_installed() %}
+  <form id="batch-ocr" class="builder batch-secondary" action="/batch/ocr" method="post" enctype="multipart/form-data" data-pro-required="true">
+    <input type="hidden" name="entitlement_token" data-entitlement-field>
+    <section class="panel upload-panel">
+      <div class="panel-heading">
+        <h2>Add PDFs</h2>
+        <span id="ocr-batch-count" class="count-pill">0 PDFs</span>
+      </div>
+      <label id="ocr-batch-dropzone" class="dropzone">
+        <input id="ocr-batch-pdfs" name="pdfs" type="file" accept="application/pdf,.pdf" multiple required>
+        <strong>Add PDFs</strong>
+        <small>Create searchable PDF copies with a local OCR engine.</small>
+      </label>
+      <div id="ocr-batch-empty-state" class="empty-state compact-empty">
+        <strong>No PDFs selected yet</strong>
+        <span>Selected files appear here with size and order.</span>
+      </div>
+      <ol id="ocr-batch-list" class="file-list"></ol>
+      <label class="field"><span>Password if encrypted</span><input name="password" type="password" autocomplete="off"></label>
+    </section>
+
+    <aside class="panel settings-panel">
+      <h2>Batch OCR</h2>
+      {{ pro_gate() }}
+      {% if not ocr_available %}
+        <div class="alert compact-alert" role="status">
+          Batch OCR needs OCRmyPDF and Tesseract installed on this DocOS host. Install them locally, then restart DocOS.
+        </div>
+      {% endif %}
+      <label class="field"><span>OCR language</span><select name="language">{% for code, label in ocr_language_options() %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></label>
+      <label class="field">
+        <span>OCR mode</span>
+        <select name="ocr_mode">
+          <option value="skip-text" selected>Skip pages that already have text</option>
+          <option value="force-ocr">Rebuild every page with OCR</option>
+        </select>
+      </label>
+      <div class="inline-fields">
+        <label class="field"><span>Optimize</span><select name="optimize"><option value="1" selected>Standard</option><option value="0">Off</option><option value="2">Strong</option><option value="3">Maximum</option></select></label>
+        <label class="field"><span>ZIP filename</span><input name="output_filename" type="text" value="docos-batch-ocr.zip"></label>
+      </div>
+      <div class="signature-tabs" role="group" aria-label="OCR cleanup options">
+        <label><input type="checkbox" name="deskew" checked> Deskew</label>
+        <label><input type="checkbox" name="rotate_pages" checked> Auto-rotate</label>
+        <label title="Leave off for flat scans and faint text"><input type="checkbox" name="photo"> Photos with shadows</label>
+      </div>
+      <div class="summary">
+        <div><span>Files</span><strong id="ocr-batch-summary-count">0</strong></div>
+        <div><span>Total size</span><strong id="ocr-batch-summary-size">0 KB</strong></div>
+        <div><span>Output</span><strong>Searchable PDF ZIP</strong></div>
+      </div>
+      <p class="fine-print">OCR quality depends on scan clarity, language data, and local OCRmyPDF/Tesseract support. Files stay on this machine.</p>
+      <button id="ocr-batch-build-button" class="primary" type="submit" {% if not ocr_available %}disabled data-engine-unavailable="true"{% endif %}>Download OCR ZIP</button>
+    </aside>
+  </form>
+  {% endif %}
+
+  <form id="watch-folder" class="builder batch-secondary" action="/batch/watch-folder" method="post" data-pro-required="true">
+    <input type="hidden" name="entitlement_token" data-entitlement-field>
+    <section class="panel upload-panel">
+      <div class="panel-heading">
+        <h2>Watch Folder</h2>
+        <span class="count-pill">Local only</span>
+      </div>
+      <div class="empty-state compact-empty">
+        <strong>Process a trusted folder on this machine</strong>
+        <span>DocOS scans the selected folder once, processes up to 25 PDFs, and writes results to a new output subfolder.</span>
+      </div>
+      {% if not watch_folder_enabled %}
+        <div class="alert compact-alert" role="status">
+          Watch Folder is disabled for safety. Set DOCOS_ENABLE_WATCH_FOLDER=1 when running a trusted local DocOS instance.
+        </div>
+      {% endif %}
+      <label class="field"><span>Source folder</span><input name="source_folder" type="text" placeholder="/Users/you/Documents/inbox" required></label>
+      <label class="field"><span>Output folder</span><input name="output_folder" type="text" placeholder="/Users/you/Documents/processed" required></label>
+      <p class="fine-print">Symlinks are ignored. Source files are never deleted or modified.</p>
+    </section>
+
+    <aside class="panel settings-panel">
+      <h2>Choose workflow</h2>
+      {{ pro_gate() }}
+      <label class="field">
+        <span>Workflow</span>
+        <select name="workflow">
+          <option value="compress" selected>Compress PDFs</option>
+          <option value="organize">Organize PDFs</option>
+          <option value="lock">Lock PDFs</option>
+          {% if ocr_installed() %}
+          <option value="ocr">OCR PDFs</option>
+          {% endif %}
+        </select>
+      </label>
+      <div class="inline-fields" data-target-size-group>
+        <label class="field"><span>Compression</span><select name="mode"><option value="balanced" selected>Balanced</option><option value="standard">Standard</option><option value="small">Small</option><option value="smallest">Smallest</option></select></label>
+        <label class="field"><span>Target size</span><input name="target_size" type="number" min="0.04" step="0.01" placeholder="e.g. 8" inputmode="decimal" data-target-size></label>
+        <label class="field"><span>Unit</span><select name="target_unit" data-target-unit><option value="MB" selected>MB</option><option value="KB">KB</option></select></label>
+      </div>
+      <p class="fine-print" data-target-size-help>Minimum target: 0.04 MB. Exact target sizes are not always possible.</p>
+      <label class="field"><span>PDF password</span><input name="pdf_password" type="password" placeholder="If the PDFs are encrypted"></label>
+      <label class="field"><span>Page order</span><input name="page_order" type="text" value="all" placeholder="all or 3, 1-2, 5"></label>
+      <label class="field"><span>Remove pages</span><input name="remove_pages" type="text" placeholder="4, 9-12"></label>
+      <div class="inline-fields">
+        <label class="field"><span>Lock password</span><input name="password" type="password"></label>
+        <label class="field"><span>Confirm password</span><input name="confirm_password" type="password"></label>
+      </div>
+      {% if ocr_installed() %}
+      <div class="inline-fields">
+        <label class="field"><span>OCR language</span><select name="language">{% for code, label in ocr_language_options() %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></label>
+        <label class="field"><span>OCR optimize</span><select name="optimize"><option value="1" selected>Standard</option><option value="0">Off</option><option value="2">Strong</option><option value="3">Maximum</option></select></label>
+      </div>
+      <div class="signature-tabs" role="group" aria-label="Watch Folder OCR cleanup options">
+        <label><input type="checkbox" name="deskew" checked> Deskew</label>
+        <label><input type="checkbox" name="rotate_pages" checked> Auto-rotate</label>
+        <label title="Leave off for flat scans and faint text"><input type="checkbox" name="photo"> Photos with shadows</label>
+      </div>
+      {% endif %}
+      <div class="summary">
+        <div><span>Limit</span><strong>25 PDFs</strong></div>
+        <div><span>Output</span><strong>Run folder</strong></div>
+        <div><span>Report</span><strong>CSV</strong></div>
+      </div>
+      <button class="primary" type="submit" data-pro-submit {% if not watch_folder_enabled %}disabled data-engine-unavailable="true"{% endif %}>Run folder workflow</button>
+    </aside>
+  </form>
+{% endblock %}

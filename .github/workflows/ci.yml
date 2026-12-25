@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  # New advisories appear without any code change, so check main every week.
+  schedule:
+    - cron: "23 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      DOCOS_SECRET_KEY: ci-secret
+      DOCOS_ANALYTICS_ENABLED: "0"
+      PYTHONPYCACHEPREFIX: /tmp/docos-pycache
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies and security tools
+        run: python -m pip install -r requirements.txt pip-audit bandit
+
+      - name: Audit Python dependencies
+        # CVE-2026-137940 is a crash in Pillow's ImageMath, which DocOS does not use.
+        # No fixed Pillow release exists yet. Remove this exception when one does.
+        run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
+
+      - name: Run Python security scan
+        run: bandit -q -r app.py orderly_bundle.py pdf_pages.py text_shapes.py gunicorn.conf.py scripts/isolated_processor.py scripts/backup_state.py scripts/restore_state.py -x tests
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -p "test_*.py"
+
+      - name: Compile Python files
+        run: python -m py_compile app.py orderly_bundle.py pdf_pages.py text_shapes.py gunicorn.conf.py scripts/isolated_processor.py scripts/backup_state.py scripts/restore_state.py
+
+      - name: Check JavaScript syntax
+        run: for file in static/*.js scripts/*.mjs; do node --check "$file"; done
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
+      - name: Install browser test dependencies
+        run: npm ci
+
+      - name: Run browser smoke
+        env:
+          DOCOS_PLAYWRIGHT_CHANNEL: chrome
+          # The smoke test opens every page within a minute, which is more than one visitor may do.
+          DOCOS_RATE_LIMIT_REQUESTS: "1000"
+        # Once as a copy people run for themselves, and once with a public host's limits.
+        run: |
+          PORT=5001 python app.py &
+          DOCOS_FREE_LIMITS=1 PORT=5002 python app.py &
+          npm run test:browser
+          DOCOS_BROWSER_SMOKE_URL=http://127.0.0.1:5002 npm run test:browser
+
+  secrets:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # The scan lists a pull request's commits. Dependabot runs lack this by default.
+      pull-requests: read
+    steps:
+      - name: Check out full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Scan repository history for secrets
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
+
+  container-security:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build production image
+        run: docker build --tag docos-security:${{ github.sha }} .
+
+      - name: Check OCR, Office conversion, and health in the container
+        run: |
+          docker run --detach --name docos-check --memory 1g \
+            --env FLASK_ENV=production --env DOCOS_SECRET_KEY=ci-secret docos-security:${{ github.sha }}
+          docker exec --interactive docos-check python - < scripts/container_check.py || { docker logs docos-check; exit 1; }
+          docker rm --force docos-check
+
+      - name: Check the README's own-copy command
+        run: |
+          docker run --detach --name docos-own --publish 127.0.0.1:5001:5001 docos-security:${{ github.sha }}
+          for _ in $(seq 30); do curl --fail --silent http://127.0.0.1:5001/health && break; sleep 1; done
+          ./scripts/smoke_test.sh http://127.0.0.1:5001
+          curl --fail --silent http://127.0.0.1:5001/samples/basic.pdf --output /tmp/sample.pdf
+          curl --fail --silent --show-error --form pdfs=@/tmp/sample.pdf --form mode=standard http://127.0.0.1:5001/batch/compress --output /tmp/batch.zip
+          unzip -t /tmp/batch.zip
+          docker rm --force docos-own
+
+      - name: Scan production image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: docos-security:${{ github.sha }}
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: CRITICAL,HIGH

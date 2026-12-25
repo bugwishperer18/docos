@@ -1,0 +1,118 @@
+services:
+  - type: web
+    name: docos
+    runtime: docker
+    plan: starter
+    autoDeploy: true
+    healthCheckPath: /health
+    disk:
+      name: docos-data
+      mountPath: /var/data/docos
+      sizeGB: 1
+    envVars:
+      - key: DOCOS_SECRET_KEY
+        generateValue: true
+      - key: DOCOS_MAX_UPLOAD_MB
+        value: "75"
+      - key: DOCOS_RATE_LIMIT_REQUESTS
+        value: "120"
+      - key: DOCOS_RATE_LIMIT_WINDOW_SECONDS
+        value: "60"
+      - key: DOCOS_AUTH_RATE_LIMIT_REQUESTS
+        value: "5"
+      - key: DOCOS_AUTH_RATE_LIMIT_WINDOW_SECONDS
+        value: "900"
+      - key: DOCOS_RATE_LIMIT_DB
+        value: /var/data/docos/rate-limit.sqlite3
+      - key: DOCOS_QUOTA_DB
+        value: /var/data/docos/quotas.sqlite3
+      - key: DOCOS_MAX_PDF_PAGES
+        value: "500"
+      - key: DOCOS_MAX_PREVIEW_PAGES
+        value: "80"
+      - key: DOCOS_ISOLATE_PROCESSING
+        value: "1"
+      - key: DOCOS_PROCESSOR_TIMEOUT_SECONDS
+        value: "165"
+      - key: DOCOS_PROCESSOR_MEMORY_MB
+        value: "512"
+      - key: DOCOS_PROCESSOR_CPU_SECONDS
+        value: "150"
+      - key: DOCOS_PROCESSOR_MAX_OUTPUT_MB
+        value: "200"
+      - key: DOCOS_WEB_WORKERS
+        value: "2"
+      - key: DOCOS_MAX_CONCURRENT_JOBS
+        value: "1"
+      - key: DOCOS_WEB_WORKER_MEMORY_MB
+        value: "512"
+      - key: DOCOS_WEB_TIMEOUT_SECONDS
+        value: "180"
+      - key: DOCOS_WEB_MAX_REQUESTS
+        value: "100"
+      - key: DOCOS_WEB_MAX_REQUESTS_JITTER
+        value: "20"
+      - key: DOCOS_SERVER_QUOTAS_ENABLED
+        value: "1"
+      - key: DOCOS_FREE_EXPORTS_PER_DAY
+        value: "10"
+      - key: DOCOS_FORCE_HSTS
+        value: "1"
+      - key: DOCOS_COOKIE_SECURE
+        value: "1"
+      - key: DOCOS_TRUST_PROXY
+        value: "1"
+      - key: DOCOS_SETUP_PUBLIC
+        value: "0"
+      - key: DOCOS_OPERATIONS_LOG
+        value: "1"
+      - key: FLASK_ENV
+        value: production
+      - key: DOCOS_ANALYTICS_ENABLED
+        value: "1"
+      - key: DOCOS_ANALYTICS_DB
+        value: /var/data/docos/analytics.sqlite3
+      - key: DOCOS_ANALYTICS_TOKEN
+        generateValue: true
+      - key: DOCOS_LICENSE_DB
+        value: /var/data/docos/licenses.sqlite3
+      - key: DOCOS_LICENSE_TOKEN_TTL_DAYS
+        value: "365"
+      - key: DOCOS_ENABLE_WATCH_FOLDER
+        value: "0"
+      - key: DOCOS_ADMIN_TOKEN
+        generateValue: true
+      - key: DOCOS_PUBLIC_URL
+        sync: false
+      - key: DOCOS_PAYMENTS_ENABLED
+        value: "0"
+      - key: DOCOS_STRIPE_SECRET_KEY
+        sync: false
+      - key: DOCOS_STRIPE_MONTHLY_PRICE_ID
+        sync: false
+      - key: DOCOS_STRIPE_ANNUAL_PRICE_ID
+        sync: false
+      - key: DOCOS_STRIPE_PRICE_ID
+        sync: false
+      - key: DOCOS_STRIPE_PORTAL_ENABLED
+        value: "1"
+      - key: DOCOS_STRIPE_PORTAL_RETURN_URL
+        sync: false
+      - key: DOCOS_STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: DOCOS_STRIPE_WEBHOOK_TOLERANCE_SECONDS
+        value: "300"
+      - key: DOCOS_LEMONSQUEEZY_WEBHOOK_SECRET
+        sync: false
+      - key: DOCOS_SUPPORT_EMAIL
+        sync: false
+      - key: DOCOS_LICENSE_FROM_EMAIL
+        sync: false
+      - key: DOCOS_SMTP_HOST
+        sync: false
+      - key: DOCOS_SMTP_PORT
+        value: "587"
+      - key: DOCOS_SMTP_USERNAME
+        sync: false
+      - key: DOCOS_SMTP_PASSWORD
+        sync: false

@@ -1,0 +1,20 @@
+{% extends "_tool.html" %}
+{% set slug = "/merge-pdf" %}
+{% set lead = "Add your PDFs, put them in order, and download one file." %}
+{% set form = {"action": "/join/build", "data-local-tool": "join"} %}
+{% set filename = "joined.pdf" %}
+{% set scripts = ["preview-tool.js", "output-filename-tool.js", "join-tool.js", "local-tools.js", "stage.js"] %}
+{% block file %}<input id="join-pdfs" name="pdfs" type="file" accept="application/pdf,.pdf" multiple required>{% endblock %}
+{% block pick %}Choose PDFs{% endblock %}
+{% block again %}Choose other PDFs{% endblock %}
+{% block password_summary %}Some of these have a password{% endblock %}
+{% block password_note %}One password is tried on every locked file. The joined copy is not password protected.{% endblock %}
+{% block settings %}
+<h2>Save as</h2>
+{% endblock %}
+{% block work %}
+<div class="work-head"><h2>Files, in order</h2><span id="join-count" class="count">0 PDFs</span></div>
+<div id="join-empty-state" hidden></div>
+<ol id="join-list" class="file-list"></ol>
+{% endblock %}
+{% block submit %}<button id="join-build-button" class="primary" type="submit" disabled>Join and download</button>{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "_tool.html" %}
+{% set slug = "/protect-pdf" %}
+{% set lead = "Add a password, so only the people you tell can open it." %}
+{% set form = {"action": "/lock/build"} %}
+{% set filename = "locked.pdf" %}
+{% set scripts = ["preview-tool.js", "output-filename-tool.js", "stage.js"] %}
+{% block password %}
+<details class="more" data-password-box><summary>It already has a password</summary><label class="field"><span>Current password</span><input name="current_password" type="password" autocomplete="off"></label></details>
+{% endblock %}
+{% block settings %}
+<h2>New password</h2>
+<label class="field"><span>Password, at least 8 characters</span><input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+<label class="field"><span>The same password again</span><input name="confirm_password" type="password" minlength="8" autocomplete="new-password" required></label>
+<p class="fine-print">Nobody can recover a forgotten password, so store it somewhere safe. Very old PDF readers cannot open AES‑256 files.</p>
+{% endblock %}
+{% block submit %}<button class="primary" type="submit">Lock and download</button>{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "_base.html" %}
+{% from "_band.html" import band %}
+{% block title %}{{ title }}{% endblock %}
+{% block page %}
+{% include "_topbar.html" %}
+{{ band(title, summary, {"Privacy": "redact", "Terms": "sign", "Refunds": "stamp", "Contact": "forms"}[title]) }}
+<div class="reading">
+  {% for heading, copy in sections %}
+  <section><h2>{{ heading }}</h2><p>{{ copy }}</p></section>
+  {% endfor %}
+  {% if title == "Terms" %}
+  <section><h2>Source code</h2><p>DocOS is free software under the GNU Affero General Public License, version 3. You may use, change, and share it under that license. It comes with no warranty. <a href="{{ source_url }}">Get the source code</a>.</p></section>
+  {% endif %}
+  {% if title == "Contact" %}
+  <section><h2>Contact channel</h2>
+  {% if support_email %}<p>Email <a href="mailto:{{ support_email }}">{{ support_email }}</a>.</p>
+  {% else %}<p>This host has not published a support address. DocOS is open source, so its code and documentation are in <a href="{{ source_url }}">the source repository</a>.</p>{% endif %}
+  </section>
+  {% endif %}
+  <p class="fine-print">Last updated {% if title == "Terms" %}December 24, 2026{% else %}August 9, 2026{% endif %}.</p>
+</div>
+{% endblock %}

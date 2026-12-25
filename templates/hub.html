@@ -1,0 +1,36 @@
+{% extends "_base.html" %}
+{% from "_sheet.html" import sheet %}
+{% from "_icons.html" import icon %}
+{% set scripts = ["hub-tools.js"] %}
+{% set groups = home_groups() %}
+{% block page %}
+<div class="home">
+  <div class="home-tools">
+    {% include "_topbar.html" %}
+    <h1>Pick a job for your PDF</h1>
+    <label class="sr-only" for="tool-search">Find a tool</label>
+    <input id="tool-search" class="find" type="search" placeholder="Find a tool, like merge" autocomplete="off">
+    <p id="tool-search-status" class="sr-only" aria-live="polite"></p>
+    <div class="tool-groups">
+      {% for title, tools in groups %}
+      <section class="tool-group">
+        <h2>{{ title }}</h2>
+        <ul>
+          {% for tool in tools %}
+          <li><a href="{{ tool.slug }}" data-scene="{{ tool.scene }}" data-caption="{{ tool.caption }}" data-keywords="{{ tool.keywords }}">{{ icon(tool.scene) }}{{ tool.label or tool.name }}</a></li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endfor %}
+    </div>
+    <p class="no-tools" data-no-tools hidden>No tool by that name. Try what you want to do, such as merge, sign or shrink.</p>
+    {% set local = groups|map(attribute=1)|sum(start=[])|selectattr("runs_in_browser")|map(attribute="name")|list %}
+    <p class="home-note">{{ local[:-1]|join(", ") }} and {{ local[-1] }} work inside your browser. The other tools send your file to this DocOS host for one request, and no copy is kept. <a href="/privacy">Read the privacy policy</a>.{% if setup_visible %} <a href="/setup">Check this host's setup</a>.{% endif %}</p>
+    <div data-usage-slot></div>
+  </div>
+  <div class="home-stage" data-scene="sign">
+    {{ sheet() }}
+    <p class="caption"><strong data-stage-caption>Signed, without printing it.</strong><span data-stage-tool>Sign</span></p>
+  </div>
+</div>
+{% endblock %}

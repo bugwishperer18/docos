@@ -1,0 +1,18 @@
+{% extends "_tool.html" %}
+{% set slug = "/redact-pdf" %}
+{% set lead = "Draw redaction boxes over private details. What they cover is removed from the file." %}
+{% set form = {"action": "/redact-pdf/build"} %}
+{% set filename = "redacted.pdf" %}
+{% set scripts = ["preview-tool.js", "output-filename-tool.js", "redact-tool.js", "stage.js"] %}
+{% block file %}<input id="redact-pdf-input" name="pdf" type="file" accept="application/pdf,.pdf" required>{% endblock %}
+{% block settings %}
+<div class="work-head"><h2>Boxes</h2><span id="redact-count" class="count">No boxes</span></div>
+<p class="fine-print">Every page becomes an image, so nothing stays under the boxes. Check the download before you share it.</p><details class="more"><summary>Quality and exact boxes</summary>
+<div class="pair"><label class="field"><span>Render scale</span><input name="scale" type="number" min="0.75" max="3" step="0.25" value="1.8"></label><label class="field"><span>JPG quality</span><input name="quality" type="number" min="45" max="95" value="88"></label></div><label class="field"><span>Boxes as JSON</span><textarea id="redact-json" name="redactions" rows="6" placeholder="Draw boxes on the preview to fill this in."></textarea></label>
+</details>
+{% endblock %}
+{% block work %}
+<div id="redact-status" class="status-note"><strong>Choose a PDF to begin</strong><span>Then drag over anything private.</span></div>
+<div id="redact-preview" class="redact-preview" aria-live="polite"></div>
+{% endblock %}
+{% block submit %}<button id="redact-submit" class="primary" type="submit" disabled>Redact and download</button>{% endblock %}

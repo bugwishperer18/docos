@@ -1,0 +1,17 @@
+{% extends "_base.html" %}
+{% from "_sheet.html" import lost_sheet %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block title %}Page not found - DocOS{% endblock %}
+{% block page %}
+{% include "_topbar.html" %}
+<section class="stage lost-stage">
+  <div class="stage-inner">
+    <div class="stage-copy">
+      <h1>This page is missing</h1>
+      <p class="lead">The address may have a typo, or the page may have moved. Every tool is on the front page.</p>
+      <a class="pick" href="/">See all tools</a>
+    </div>
+    {{ lost_sheet() }}
+  </div>
+</section>
+{% endblock %}

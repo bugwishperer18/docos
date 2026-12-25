@@ -1,0 +1,54 @@
+{% extends "_base.html" %}
+{% from "_band.html" import band %}
+{% set scripts = ["setup-tool.js"] %}
+{% block title %}Setup{% endblock %}
+{% block page %}
+{% include "_topbar.html" %}
+{{ band("Setup", "See which parts of this DocOS host are ready, before you share it.", "") }}
+<p class="page-actions"><strong>Deployment readiness: {{ readiness_score }}%</strong> <a href="#engines">Engines</a> <a href="#production">Security</a> <a href="#commerce">Commerce</a> <a href="#automation">Automation</a> <a href="#publish">Publish</a></p>
+{% macro status_section(anchor, title, subtitle, items) %}
+    <section id="{{ anchor }}" class="panel setup-panel">
+      <div class="section-header">
+        <h2>{{ title }}</h2>
+      </div>
+      <div class="status-grid">
+        {% for item in items %}
+          <article class="status-card">
+            <div class="card-head">
+              <strong>{{ item.name }}</strong>
+              <span class="status-pill {% if item.ready %}ready{% else %}waiting{% endif %}">{% if item.ready %}Ready{% else %}Needs setup{% endif %}</span>
+            </div>
+            <small>{{ item.detail }}</small>
+            {% if item.action %}
+              <span class="fine-print">{{ item.action }}</span>
+            {% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+  {% endmacro %}
+
+  {{ status_section("engines", "Local engines", "Conversion support", engines) }}
+  {{ status_section("production", "Production security", "Deployment readiness", production) }}
+  {{ status_section("commerce", "Commerce and licensing", "Monetization readiness", commerce) }}
+  {{ status_section("automation", "Automation limits", "Local operations", automation) }}
+  {{ status_section("publish", "Publish readiness", "GitHub and CI", publish) }}
+
+  <section class="panel comparison-panel">
+    <div class="section-header">
+      <h2>Recommended local setup</h2>
+      <p>These are optional engines. DocOS keeps unsupported workflows disabled or clearly marked until the dependency exists.</p>
+    </div>
+    <div class="comparison-table">
+      <div><strong>LibreOffice on macOS</strong><span><code>brew install --cask libreoffice</code><button class="ghost-button small-copy" type="button" data-copy="brew install --cask libreoffice">Copy</button></span></div>
+      <div><strong>LibreOffice on Ubuntu/Debian</strong><span><code>sudo apt install libreoffice</code><button class="ghost-button small-copy" type="button" data-copy="sudo apt install libreoffice">Copy</button></span></div>
+      <div><strong>OCR on macOS</strong><span><code>brew install ocrmypdf tesseract tesseract-lang</code><button class="ghost-button small-copy" type="button" data-copy="brew install ocrmypdf tesseract tesseract-lang">Copy</button></span></div>
+      <div><strong>OCR on Ubuntu/Debian</strong><span><code>sudo apt install ocrmypdf tesseract-ocr tesseract-ocr-nep</code><button class="ghost-button small-copy" type="button" data-copy="sudo apt install ocrmypdf tesseract-ocr tesseract-ocr-nep">Copy</button></span></div>
+      <div><strong>Hosted quota mode</strong><span><code>DOCOS_SERVER_QUOTAS_ENABLED=1 DOCOS_FREE_EXPORTS_PER_DAY=10</code><button class="ghost-button small-copy" type="button" data-copy="DOCOS_SERVER_QUOTAS_ENABLED=1 DOCOS_FREE_EXPORTS_PER_DAY=10">Copy</button></span></div>
+      <div><strong>Stripe monthly price</strong><span><code>DOCOS_STRIPE_MONTHLY_PRICE_ID=price_...</code><button class="ghost-button small-copy" type="button" data-copy="DOCOS_STRIPE_MONTHLY_PRICE_ID=price_...">Copy</button></span></div>
+      <div><strong>Stripe annual price</strong><span><code>DOCOS_STRIPE_ANNUAL_PRICE_ID=price_...</code><button class="ghost-button small-copy" type="button" data-copy="DOCOS_STRIPE_ANNUAL_PRICE_ID=price_...">Copy</button></span></div>
+      <div><strong>Stripe portal</strong><span><code>DOCOS_STRIPE_PORTAL_ENABLED=1</code><button class="ghost-button small-copy" type="button" data-copy="DOCOS_STRIPE_PORTAL_ENABLED=1">Copy</button></span></div>
+      <div><strong>Support email</strong><span><code>DOCOS_SUPPORT_EMAIL=support@example.com</code><button class="ghost-button small-copy" type="button" data-copy="DOCOS_SUPPORT_EMAIL=support@example.com">Copy</button></span></div>
+    </div>
+  </section>
+{% endblock %}

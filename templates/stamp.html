@@ -1,0 +1,20 @@
+{% extends "_tool.html" %}
+{% set slug = "/watermark-pdf" %}
+{% set lead = "Put a word or a picture on top of every page, or only one." %}
+{% set form = {"action": "/stamp/build", "data-preset-scope": "stamp", "data-preset-fields": "stamp_type,stamp_text,page_mode,page_number,placement,opacity,font_size,width_pct,rotation", "data-visual-tool": "overlay"} %}
+{% set filename = "stamped.pdf" %}
+{% set scripts = ["presets.js", "preview-tool.js", "output-filename-tool.js", "pdf-visual-tool.js", "stage.js"] %}
+{% block settings %}
+<fieldset class="tabs"><legend>Your stamp</legend><label><input type="radio" name="stamp_type" value="text" checked><span>Text</span></label><label><input type="radio" name="stamp_type" value="image"><span>Picture</span></label></fieldset>
+<div data-when="text"><label class="field"><span>Words</span><input name="stamp_text" type="text" value="CONFIDENTIAL"></label><p class="fine-print">English and Nepali work, for example स्वीकृत.</p></div>
+<div data-when="image"><label class="field"><span>Picture</span><input name="stamp_image" type="file" accept="image/*"></label></div>
+<div class="pair"><label class="field"><span>Place on</span><select name="page_mode"><option value="all" selected>Every page</option><option value="single">One page</option></select></label><label class="field"><span>Page number</span><input name="page_number" type="number" min="1" value="1"></label></div><label class="field"><span>Position</span><select name="placement"><option value="center" selected>Center</option><option value="bottom-right">Bottom right</option><option value="bottom-center">Bottom center</option><option value="bottom-left">Bottom left</option><option value="top-right">Top right</option><option value="top-center">Top center</option><option value="top-left">Top left</option></select></label><p class="fine-print">Click the page preview to choose an exact spot.</p><details class="more"><summary>Size, angle and opacity</summary>
+<div class="pair"><label class="field"><span>Text size</span><input name="font_size" type="number" min="8" max="180" value="42"></label><label class="field"><span>Picture width, %</span><input name="width_pct" type="number" min="5" max="95" value="32"></label></div><div class="pair"><label class="field"><span>Angle</span><input name="rotation" type="number" min="-90" max="90" value="0"></label><label class="field"><span>Opacity</span><input name="opacity" type="number" min="0.05" max="1" step="0.05" value="0.25"></label></div>
+</details>
+<input name="x_pct" type="hidden"><input name="y_pct" type="hidden">
+{% endblock %}
+{% block work %}
+<div data-visual-status class="status-note"><strong>Preview not loaded</strong><span>Click the page to place the stamp.</span></div>
+<div data-overlay-canvas class="page-canvas" aria-label="Stamp position"></div>
+{% endblock %}
+{% block submit %}<button class="primary" type="submit">Stamp and download</button>{% endblock %}

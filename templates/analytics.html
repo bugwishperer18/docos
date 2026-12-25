@@ -1,0 +1,66 @@
+{% extends "_base.html" %}
+{% from "_band.html" import band %}
+{% block title %}Analytics{% endblock %}
+{% block page %}
+{% include "_topbar.html" %}
+{{ band("Analytics", "Counts by day, route and tool. DocOS does not record filenames, document content, cookies or raw IP addresses.", "") }}
+<p class="page-actions"><strong>Last {{ rollup_days }} days</strong> <a href="/analytics.csv{% if request.query_string %}?{{ request.query_string.decode() }}{% endif %}">Export CSV</a></p>
+{% if not analytics_enabled %}
+    <div class="alert" role="alert">Analytics are disabled. Set DOCOS_ANALYTICS_ENABLED=1 to collect aggregate counts.</div>
+  {% endif %}
+
+  <section class="analytics-grid" aria-label="Analytics summaries">
+    <article class="panel">
+      <h2>Tool outcomes</h2>
+      {% if tools %}
+        <table class="stats-table">
+          <thead><tr><th>Tool</th><th>Event</th><th>Count</th></tr></thead>
+          <tbody>
+            {% for row in tools %}
+              <tr><td>{{ row.tool }}</td><td>{{ row.event.replace('_', ' ') }}</td><td>{{ row.total }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="fine-print">No tool runs recorded yet.</p>
+      {% endif %}
+    </article>
+
+    <article class="panel">
+      <h2>Activity by day</h2>
+      {% if daily %}
+        <table class="stats-table">
+          <thead><tr><th>Date</th><th>Count</th></tr></thead>
+          <tbody>
+            {% for row in daily %}
+              <tr><td>{{ row.day }}</td><td>{{ row.total }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="fine-print">No page views recorded yet.</p>
+      {% endif %}
+    </article>
+  </section>
+
+  <section class="panel analytics-panel">
+    <h2>Top routes and events</h2>
+    {% if totals %}
+      <table class="stats-table">
+        <thead><tr><th>Event</th><th>Route</th><th>Tool</th><th>Count</th></tr></thead>
+        <tbody>
+          {% for row in totals %}
+            <tr>
+              <td>{{ row.event.replace('_', ' ') }}</td>
+              <td>{{ row.path }}</td>
+              <td>{{ row.tool or '-' }}</td>
+              <td>{{ row.total }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="fine-print">No aggregate counts recorded yet.</p>
+    {% endif %}
+  </section>
+{% endblock %}

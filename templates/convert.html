@@ -1,0 +1,52 @@
+{% extends "_base.html" %}
+{% from "_band.html" import band %}
+{% set scripts = ["preview-tool.js", "output-filename-tool.js"] %}
+{% block title %}Convert{% endblock %}
+{% macro file(name, label, accept) %}<label class="field"><span>{{ label }}</span><input name="{{ name }}" type="file" accept="{{ accept }}" required></label>{% endmacro %}
+{% macro password() %}<details class="more"><summary>This PDF has a password</summary><label class="field"><span>Current password</span><input name="password" type="password" autocomplete="off"></label></details>{% endmacro %}
+{% block page %}
+{% include "_topbar.html" %}
+{{ band(tool_page("/pdf-converter").smoke_text, "Turn pages into pictures or editable text." if not has_soffice else "Turn pages into pictures or editable text, and Office files into PDFs.", "convert") }}
+{% include "_messages.html" %}
+<div class="converters">
+  <form class="converter" action="/convert/pdf-to-jpg" method="post" enctype="multipart/form-data">
+    <h2>PDF to JPG</h2>
+    <p>Every page becomes a picture. You get them in one ZIP.</p>
+    {{ file("pdf", "PDF", "application/pdf,.pdf") }}
+    {{ password() }}
+    <details class="more"><summary>Picture quality</summary><div class="pair"><label class="field"><span>Render scale</span><input name="scale" type="number" min="0.5" max="4" step="0.25" value="2"></label><label class="field"><span>JPG quality</span><input name="quality" type="number" min="30" max="95" value="88"></label></div></details>
+    <label class="field"><span>ZIP name</span><input name="output_filename" type="text" value="pdf-pages-jpg.zip"></label>
+    <button class="primary" type="submit">Convert to JPG</button>
+  </form>
+  <form class="converter" action="/convert/pdf-to-word" method="post" enctype="multipart/form-data">
+    <h2>PDF to Word</h2>
+    <p>You get the words in an editable DOCX. Tables, columns and scans may need cleaning up.</p>
+    {{ file("pdf", "PDF", "application/pdf,.pdf") }}
+    {{ password() }}
+    <label class="field"><span>File name</span><input name="output_filename" type="text" value="converted.docx"></label>
+    <button class="primary" type="submit">Convert to Word</button>
+  </form>
+  <form class="converter" action="/convert/pdf-images" method="post" enctype="multipart/form-data">
+    <h2>Pictures inside a PDF</h2>
+    <p>Save the photos and logos a PDF contains. Some files do not store them separately.</p>
+    {{ file("pdf", "PDF", "application/pdf,.pdf") }}
+    {{ password() }}
+    <button class="primary" type="submit">Extract images</button>
+  </form>
+  {% if has_soffice %}
+  <form class="converter" action="/convert/word-to-pdf" method="post" enctype="multipart/form-data">
+    <h2>Word to PDF</h2>
+    <p>Works with DOC and DOCX. Fonts missing on this host are replaced.</p>
+    {{ file("document", "Word file", ".doc,.docx") }}
+    <button class="primary" type="submit">Convert to PDF</button>
+  </form>
+  <form class="converter" action="/convert/powerpoint-to-pdf" method="post" enctype="multipart/form-data">
+    <h2>PowerPoint to PDF</h2>
+    <p>Works with PPT and PPTX. Animations become still pages.</p>
+    {{ file("presentation", "PowerPoint file", ".ppt,.pptx") }}
+    <button class="primary" type="submit">Convert to PDF</button>
+  </form>
+  {% endif %}
+</div>
+<p class="fine-print converters-note">DocOS converts files on this host and does not send them to another conversion service.{% if has_soffice %} It uses LibreOffice for Office files.{% endif %}{% if ocr_available %} It has OCRmyPDF too, so <a href="/ocr-pdf">make a scan searchable</a> before you convert it.{% endif %}</p>
+{% endblock %}

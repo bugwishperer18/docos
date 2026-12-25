@@ -1,0 +1,184 @@
+{% extends "_base.html" %}
+{% from "_band.html" import band %}
+{% block title %}DocOS Pro{% endblock %}
+{% block page %}
+{% include "_topbar.html" %}
+{{ band("DocOS Pro", "Unlimited exports, whole batches at once, and local folder runs for people who handle documents every day.", "organize") }}
+<section class="panel checkout-return-panel" data-checkout-return hidden>
+    <h2>Activate Pro in this browser</h2>
+    <p>Enter the email address used at checkout. DocOS will confirm the signed payment webhook, then save a Pro entitlement locally in this browser.</p>
+    <form class="pro-activation checkout-redeem-form" method="post" action="/pro" data-checkout-redeem>
+      <input type="hidden" name="session_id">
+      <label class="field">
+        <span>Checkout email</span>
+        <input type="email" name="email" placeholder="you@example.com" required>
+      </label>
+      <button class="primary" type="submit">Activate from checkout</button>
+      <p class="fine-print" data-checkout-redeem-status>Waiting for checkout details.</p>
+    </form>
+  </section>
+
+  <section class="pricing-grid" aria-label="DocOS plans">
+    <article class="pricing-card">
+      <h2>Start privately</h2>
+      <p class="price">$0</p>
+      <p class="fine-print">For occasional document tasks and testing the toolkit.</p>
+      <ul class="feature-list">
+        <li>{{ daily_exports }} exports per day in this browser</li>
+        <li>All current tools included</li>
+        <li>Files processed for the request, then discarded</li>
+        <li>Saved presets in supported tools</li>
+      </ul>
+      <a class="secondary link-button" href="/">Use free tools</a>
+    </article>
+
+    <article class="pricing-card featured-pricing">
+      <h2>For repeat workflows</h2>
+      {% if payments_enabled %}
+      <p class="price">{{ monthly_price_label }}<span> or {{ annual_price_label }}</span></p>
+      <p class="fine-print">{{ annual_savings_label }} with annual billing. Choose the cadence that matches your document workload.</p>
+      {% else %}
+      <p class="fine-print">Pro is not on sale on this host. If its operator gave you a license key, activate it below.</p>
+      {% endif %}
+      <ul class="feature-list">
+        <li>Unlimited exports in this browser</li>
+        <li>Signed Pro entitlement after license verification</li>
+        <li>Batch Compress, Stamp, Convert, Organize, {% if ocr_installed() %}Lock, and OCR{% else %}and Lock{% endif %} for multi-PDF ZIP exports</li>
+        <li>Watch Folder runs for trusted local automation</li>
+      </ul>
+      {% if payments_enabled %}
+      <form class="pro-activation" method="post" action="/pro" data-checkout-form>
+        <div class="billing-choice" role="radiogroup" aria-label="Billing period">
+          <label class="choice-card">
+            <input type="radio" name="plan" value="monthly" checked>
+            <span>
+              <strong>Monthly</strong>
+              <small>{{ monthly_price_label }}</small>
+            </span>
+          </label>
+          <label class="choice-card">
+            <input type="radio" name="plan" value="annual">
+            <span>
+              <strong>Annual</strong>
+              <small>{{ annual_price_label }} · {{ annual_savings_label }}</small>
+            </span>
+          </label>
+        </div>
+        <button class="primary" type="submit">Start secure checkout</button>
+        <p class="fine-print" data-checkout-status>Stripe Checkout returns here automatically so buyers can activate Pro after payment.</p>
+      </form>
+      {% endif %}
+      <div class="pro-activation billing-portal-card" data-billing-portal hidden>
+        <h2>Manage your subscription</h2>
+        <p class="fine-print">Open Stripe's secure customer portal to update payment details, view invoices, or manage cancellation.</p>
+        <button class="secondary" type="button" data-billing-portal-button>Manage billing</button>
+        <p class="fine-print" data-billing-portal-status></p>
+      </div>
+      <form class="pro-activation" method="post" action="/pro" data-pro-activation>
+        <label class="field">
+          <span>Email if assigned</span>
+          <input type="email" name="email" placeholder="you@example.com">
+        </label>
+        <label class="field">
+          <span>License key</span>
+          <input type="text" name="license_key" placeholder="DOCOS-PRO-XXXX">
+        </label>
+        <button class="primary" type="submit">Activate Pro</button>
+        <p class="fine-print" data-pro-status>Enter a license key. If the key was issued to an email address, use that same email here.</p>
+      </form>
+      <form class="pro-activation" method="post" action="/pro" data-license-recovery>
+        <h2>Recover Pro access</h2>
+        <label class="field">
+          <span>Purchase email</span>
+          <input type="email" name="email" placeholder="you@example.com" required>
+        </label>
+        <button class="secondary" type="submit">Send recovery link</button>
+        <p class="fine-print" data-recovery-status>We'll email a short-lived activation link if a Pro license exists for this address.</p>
+      </form>
+    </article>
+  </section>
+
+  {% if payments_enabled %}
+  <section class="panel pro-note">
+    <h2>How this becomes production-ready</h2>
+    <p>Connect Stripe Checkout, point the webhook at DocOS, and buyers can activate Pro from the return page after payment. Recovery links and billing management use Stripe and signed browser entitlements without storing document contents.</p>
+    {% if setup_visible %}<a class="secondary link-button" href="/setup">Check setup status</a>{% endif %}
+  </section>
+  {% endif %}
+
+  <section class="panel comparison-panel">
+    <div class="section-header">
+      <h2>Built for repeated document work</h2>
+      <p>Pro is positioned around saved time, private workflows, and local control rather than generic cloud storage.</p>
+    </div>
+    <div class="comparison-table">
+      <div><strong>Free</strong><span>{{ daily_exports }} exports per day in each browser, all core tools, and private request-only processing.</span></div>
+      {% if payments_enabled %}
+      <div><strong>Pro monthly</strong><span>Unlimited exports, batch workflows, and Stripe-managed subscription billing.</span></div>
+      <div><strong>Pro annual</strong><span>The same Pro workflow with a lower effective price for regular document operators.</span></div>
+      {% endif %}
+      <div><strong>Private deployment</strong><span>Run DocOS locally or on a trusted host so sensitive files stay within your chosen environment.</span></div>
+    </div>
+  </section>
+
+  <section class="panel comparison-panel">
+    <div class="section-header">
+      <h2>Built for practical document operators</h2>
+      <p>DocOS Pro is for people who process sensitive PDFs often enough that manual one-file workflows become expensive.</p>
+    </div>
+    <div class="comparison-table">
+      <div><strong>Freelancers</strong><span>Prepare client packets, compress deliverables, sign files, and clean metadata before sending.</span></div>
+      <div><strong>Legal and admin teams</strong><span>Batch stamp, organize, lock, {% if ocr_installed() %}OCR, {% endif %}and export consistent PDF bundles from a trusted environment.</span></div>
+      <div><strong>Operations teams</strong><span>Use repeatable presets, batch reports, and Watch Folder runs for recurring document queues.</span></div>
+      {% if payments_enabled %}
+      <div><strong>Support promise</strong><span>For billing help, refunds, and engine setup guidance, contact {{ support_email }}.</span></div>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="panel pro-note">
+    <h2>Batch workflows are available now</h2>
+    <p>Activate Pro, then use Batch to process up to 25 PDFs with one set of settings, or run a trusted local folder workflow when DocOS is configured for desktop-style automation.</p>
+    <a class="secondary link-button" href="/batch">Open Batch</a>
+  </section>
+
+  <section class="panel faq-panel" aria-label="DocOS Pro frequently asked questions">
+    <div class="section-header">
+      <h2>{% if payments_enabled %}Questions buyers will ask{% else %}Common questions{% endif %}</h2>
+    </div>
+    <div class="faq-list">
+      <details open>
+        <summary>Are files uploaded to DocOS?</summary>
+        <p>When DocOS runs on your own machine, files stay on that machine. If you deploy DocOS to a server, files are transmitted to that server for the request and are not intentionally stored.</p>
+      </details>
+      {% if payments_enabled %}
+      <details>
+        <summary>Why pay if the tools are local?</summary>
+        <p>Pro unlocks unlimited exports, batch workflows, license activation, and local automation features that save time for repeat document work.</p>
+      </details>
+      {% endif %}
+      {% if payments_enabled %}
+      <details>
+        <summary>How do I manage billing?</summary>
+        <p>After checkout activation, DocOS opens Stripe's customer portal for invoice, payment method, and cancellation management when the portal is configured.</p>
+      </details>
+      {% endif %}
+      <details>
+        <summary>What if I lose access?</summary>
+        <p>Use the recovery form with your purchase email. DocOS sends a short-lived activation link when SMTP recovery is configured and an active license exists.</p>
+      </details>
+      {% if office_installed() %}
+      <details>
+        <summary>Does Convert support Word and PowerPoint?</summary>
+        <p>Yes, when LibreOffice is installed on the DocOS host. PDF to Word is text-first and works best with selectable text.</p>
+      </details>
+      {% endif %}
+      {% if payments_enabled %}
+      <details>
+        <summary>Can this become a hosted product?</summary>
+        <p>Yes. The current foundation supports Stripe Checkout, provider webhooks, checkout-session activation, server-side license verification, hashed license storage, and signed browser entitlements.</p>
+      </details>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}

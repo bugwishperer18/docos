@@ -1,0 +1,8 @@
+{# The blue heading of a page that is not a tool. #}
+{% from "_sheet.html" import sheet %}
+{% macro band(title, lead, scene="") %}
+<section class="band" data-scene="{{ scene }}">
+  <div><h1>{{ title }}</h1><p class="lead">{{ lead }}</p></div>
+  {% if scene %}{{ sheet(scene) }}{% endif %}
+</section>
+{% endmacro %}

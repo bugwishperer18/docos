@@ -1,0 +1,21 @@
+{% extends "_tool.html" %}
+{% set slug = "/sign-pdf" %}
+{% set lead = "Draw, type or upload your signature and place it on the page." %}
+{% set form = {"action": "/sign/build", "data-visual-tool": "overlay"} %}
+{% set filename = "signed.pdf" %}
+{% set scripts = ["preview-tool.js", "output-filename-tool.js", "sign-tool.js", "pdf-visual-tool.js", "stage.js"] %}
+{% block settings %}
+<fieldset class="tabs"><legend>Your signature</legend><label><input type="radio" name="signature_mode" value="draw" checked><span>Draw</span></label><label><input type="radio" name="signature_mode" value="type"><span>Type</span></label><label><input type="radio" name="signature_mode" value="upload"><span>Upload</span></label></fieldset>
+<div class="signature-pad" data-when="draw"><canvas id="signature-canvas" width="760" height="260" aria-label="Draw your signature here"></canvas><button class="text-button" id="clear-signature" type="button">Clear</button><input id="signature-data" name="signature_data" type="hidden"></div>
+<div data-when="type"><label class="field"><span>Your name</span><input name="typed_signature" type="text" placeholder="Your name or आफ्नो नाम"></label></div>
+<div data-when="upload"><label class="field"><span>Picture of your signature</span><input name="signature_image" type="file" accept="image/*"></label></div>
+<div class="pair"><label class="field"><span>Place on</span><select name="page_mode"><option value="single" selected>One page</option><option value="all">Every page</option></select></label><label class="field"><span>Page number</span><input name="page_number" type="number" min="1" value="1"></label></div><label class="field"><span>Position</span><select name="placement"><option value="bottom-right" selected>Bottom right</option><option value="bottom-center">Bottom center</option><option value="bottom-left">Bottom left</option><option value="center">Center</option><option value="top-right">Top right</option><option value="top-center">Top center</option><option value="top-left">Top left</option></select></label><p class="fine-print">Click the page preview to choose an exact spot.</p><details class="more"><summary>Size and opacity</summary>
+<div class="pair"><label class="field"><span>Width, % of the page</span><input name="width_pct" type="number" min="5" max="95" value="28"></label><label class="field"><span>Opacity</span><input name="opacity" type="number" min="0.05" max="1" step="0.05" value="0.9"></label></div>
+</details>
+<input name="x_pct" type="hidden"><input name="y_pct" type="hidden">
+{% endblock %}
+{% block work %}
+<div data-visual-status class="status-note"><strong>Preview not loaded</strong><span>Click the page to place your signature.</span></div>
+<div data-overlay-canvas class="page-canvas" aria-label="Signature position"></div>
+{% endblock %}
+{% block submit %}<button class="primary" type="submit">Sign and download</button>{% endblock %}

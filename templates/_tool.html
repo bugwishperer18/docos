@@ -1,0 +1,54 @@
+{# One tool: the blue panel takes the file, the settings sit beside it, and the preview replaces the panel.
+   A page sets `slug`, `lead`, and `form`, and fills the settings and work blocks. #}
+{% extends "_base.html" %}
+{% from "_sheet.html" import sheet %}
+{% set tool = tool_page(slug) %}
+{% block title %}{{ tool.name }}{% endblock %}
+{% block page %}
+{% include "_topbar.html" %}
+{% include "_messages.html" %}
+{% if tool.runs_in_browser %}
+<noscript><div class="alert" role="alert">This tool runs in your browser and needs JavaScript.</div></noscript>
+{% endif %}
+{% block notice %}{% endblock %}
+<form class="tool" method="post" enctype="multipart/form-data" data-scene="{{ tool.scene }}" {{ form|xmlattr }}>
+  <section class="stage">
+    <div class="stage-inner">
+      <div class="stage-copy">
+        <h1>{{ tool.smoke_text }}</h1>
+        <p class="lead">{{ lead }}</p>
+        <label class="picker dropzone">
+          {% block file %}<input name="pdf" type="file" accept="application/pdf,.pdf" required>{% endblock %}
+          <span class="pick" data-again="{% block again %}Choose another PDF{% endblock %}">{% block pick %}Choose a PDF{% endblock %}</span>
+        </label>
+        <p class="drop-hint">or drop it anywhere on the blue</p>
+      </div>
+      {{ sheet(tool.scene) }}
+    </div>
+  </section>
+  <section class="work" aria-label="Your file">
+    {% block work %}{% endblock %}
+    <div data-file-preview></div>
+  </section>
+  <aside class="settings" aria-label="Settings">
+    {% block settings %}{% endblock %}
+    {% block password %}
+    <details class="more" data-password-box>
+      <summary>{% block password_summary %}This PDF has a password{% endblock %}</summary>
+      <label class="field"><span>Current password</span><input name="password" type="password" autocomplete="off"{% if password_id %} id="{{ password_id }}"{% endif %}></label>
+      <p class="fine-print">{% block password_note %}The copy you download will not be password protected.{% endblock %}</p>
+    </details>
+    {% endblock %}
+    {% block filename %}
+    <label class="field"><span>File name</span><input name="output_filename" type="text" value="{{ filename }}" autocomplete="off"></label>
+    {% endblock %}
+    {% block submit %}{% endblock %}
+    <p class="fine-print privacy">
+      {% if tool.runs_in_browser %}Your browser does this work, so the PDF is not uploaded. DocOS asks first if a file ever needs its host.
+      {% else %}DocOS handles the file for this one request and does not keep a stored copy.{% endif %}
+    </p>
+    {% if form["data-preset-scope"] %}<details class="more"><summary>Saved settings</summary><div class="preset-box" data-preset-root></div></details>{% endif %}
+    <div data-usage-slot></div>
+  </aside>
+</form>
+{% endblock %}

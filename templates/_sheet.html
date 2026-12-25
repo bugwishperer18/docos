@@ -1,0 +1,22 @@
+{# The one illustration: a notice that every tool acts on. All of it is decoration, hidden from screen readers.
+   static/app.css moves it according to data-scene on a parent element. #}
+{% macro umbrella() -%}
+<svg class="umbrella" viewBox="0 0 124 124"><g transform="rotate(-11 62 62)"><path class="umbrella-light" d="M62 14C33 15 13 36 10 63C16 55 27 55 35 63C41 55 54 55 62 63C70 55 83 55 89 63C96 54 106 52 116 57C109 33 90 15 62 14Z"/><path class="umbrella-dark" d="M62 14C45 24 36 42 35 63C41 55 54 55 62 63ZM62 14C80 24 88 42 89 63C96 54 106 52 116 57C109 33 90 15 62 14Z"/><path class="umbrella-line" d="M62 14V7M62 63v37c0 11 16 11 16 0v-3M116 57l5-6"/></g></svg>
+{%- endmacro %}
+
+{% macro notice() -%}
+<div class="notice"><b class="notice-title">Found: one umbrella</b>{{ umbrella() }}<span class="notice-text">Left on the number 4 bus on Tuesday. Slightly bent, still keen.</span><span class="notice-text notice-contact">Ask for <span class="secret">Maya Rai</span> on <span class="secret">555 0142</span>, weekdays 9 to 5.</span><span class="notice-text notice-fill">Collected by <i>Tara</i></span><span class="notice-sign">Signed<svg viewBox="0 0 120 40"><path pathLength="1" d="M6 30C14 6 22 2 22 14S14 38 22 30S34 8 38 10S34 32 40 28S48 16 52 18S50 30 58 26S66 18 70 20S68 30 78 25S96 20 114 22"/></svg></span><b class="notice-number">1</b></div>
+{%- endmacro %}
+
+{% macro sheet(scene="all") -%}
+{% set stacks = ["all", "join", "organize", "orderly", "batch"] -%}
+<div class="sheet" aria-hidden="true"><div class="ghost"></div>
+{%- if scene in stacks %}<div class="leaf leaf-3">{{ notice() }}</div><div class="leaf leaf-2">{{ notice() }}</div>{% endif -%}
+<div class="leaf leaf-1">{{ notice() }}</div>
+{%- if scene in ["all", "split"] %}<div class="leaf half-top">{{ notice() }}</div><div class="leaf half-bottom">{{ notice() }}</div>{% endif -%}
+<div class="crop-frame"></div><div class="rubber-stamp">Copy</div><div class="tag">Author: Maya</div><div class="cover"><svg viewBox="0 0 32 32"><path d="M9 15h14v11H9z"/><path class="shackle" d="M12 15v-4a4 4 0 0 1 8 0v4"/><path d="M16 19.5v2.5"/></svg></div></div>
+{%- endmacro %}
+
+{% macro lost_sheet() -%}
+<div class="sheet lost" aria-hidden="true"><div class="leaf leaf-1"><div class="notice"><b class="notice-title">Lost: one page</b><svg class="umbrella missing" viewBox="0 0 124 124"><path d="M30 14h44l22 22v74H30zM74 14v22h22"/></svg><span class="notice-text">Last seen at this address. Answers to its title.</span><span class="notice-text">If found, please return it to the front page.</span></div></div></div>
+{%- endmacro %}

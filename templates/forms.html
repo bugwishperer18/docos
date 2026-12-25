@@ -1,0 +1,18 @@
+{% extends "_tool.html" %}
+{% set slug = "/fill-pdf" %}
+{% set lead = "Type into a fillable PDF and download the finished copy." %}
+{% set form = {"action": "/fill-pdf/build", "id": "forms-form"} %}
+{% set filename = "filled.pdf" %}
+{% set scripts = ["preview-tool.js", "output-filename-tool.js", "forms-tool.js", "stage.js"] %}
+{% set password_id = "forms-password" %}
+{% block file %}<input id="forms-pdf" name="pdf" type="file" accept="application/pdf,.pdf" required>{% endblock %}
+{% block settings %}
+<div class="work-head"><h2>Fields</h2><span class="count" data-forms-count>Waiting for a PDF</span></div>
+<div id="forms-field-list" class="form-fields"></div>
+<details class="more"><summary>Edit as JSON</summary><label class="field"><span>Field values</span><textarea id="forms-values" name="field_values" rows="8" spellcheck="false" placeholder="{&#10;  &quot;full_name&quot;: &quot;Maya Rai&quot;&#10;}"></textarea></label></details>
+<p class="fine-print">This works with fillable PDFs. For a printed or scanned form, add text with <a href="/watermark-pdf">Stamp</a>.</p>
+{% endblock %}
+{% block work %}
+<div id="forms-status" class="status-note"><strong>No form inspected yet</strong><span>Choose a fillable PDF to list its fields.</span></div>
+{% endblock %}
+{% block submit %}<button class="primary" type="submit">Download the filled PDF</button>{% endblock %}

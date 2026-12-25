@@ -1,0 +1,20 @@
+{% extends "_tool.html" %}
+{% set slug = "/rotate-pdf" %}
+{% set lead = "Turn every page, or only the ones that are sideways." %}
+{% set form = {"action": "/rotate/build", "data-local-tool": "rotate", "data-preset-scope": "rotate", "data-preset-fields": "pages,degrees", "data-visual-tool": "rotate"} %}
+{% set filename = "rotated.pdf" %}
+{% set scripts = ["presets.js", "preview-tool.js", "output-filename-tool.js", "local-preview.js", "pdf-visual-tool.js", "local-tools.js", "stage.js"] %}
+{% block settings %}
+<fieldset class="choices"><legend>Which way?</legend>
+<label><input type="radio" name="degrees" value="90" checked><span>Right<small>90 degrees clockwise</small></span></label>
+<label><input type="radio" name="degrees" value="270"><span>Left<small>90 degrees counterclockwise</small></span></label>
+<label><input type="radio" name="degrees" value="180"><span>Upside down<small>180 degrees</small></span></label>
+</fieldset>
+<label class="field"><span>Pages</span><input name="pages" type="text" value="all" placeholder="all or 1-3, 5, 8-10" autocomplete="off"></label>
+{% endblock %}
+{% block work %}
+<div data-visual-status class="status-note"><strong>Preview not loaded</strong><span>Click pages to choose which ones turn.</span></div>
+<div class="visual-actions"><button class="secondary" type="button" data-select-all-pages>Select all</button><button class="secondary" type="button" data-clear-pages>Keep page 1 only</button></div>
+<div data-page-grid class="page-grid" aria-label="Pages to rotate"></div>
+{% endblock %}
+{% block submit %}<button class="primary" type="submit" disabled>Rotate and download</button>{% endblock %}

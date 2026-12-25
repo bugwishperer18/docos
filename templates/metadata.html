@@ -1,0 +1,18 @@
+{% extends "_tool.html" %}
+{% set slug = "/metadata-pdf" %}
+{% set lead = "See and change the title, author and other details stored in a file." %}
+{% set form = {"action": "/metadata/build", "id": "metadata-form"} %}
+{% set filename = "metadata-updated.pdf" %}
+{% set scripts = ["preview-tool.js", "output-filename-tool.js", "metadata-tool.js", "stage.js"] %}
+{% set password_id = "metadata-password" %}
+{% block file %}<input id="metadata-pdf" name="pdf" type="file" accept="application/pdf,.pdf" required>{% endblock %}
+{% block settings %}
+<h2>Document details</h2>
+<label class="field"><span>Title</span><input name="title" type="text" autocomplete="off"></label><label class="field"><span>Author</span><input name="author" type="text" autocomplete="off"></label><label class="field"><span>Subject</span><input name="subject" type="text" autocomplete="off"></label><label class="field"><span>Keywords</span><input name="keywords" type="text" placeholder="invoice, finance, archive" autocomplete="off"></label><details class="more"><summary>Creator and producer</summary>
+<div class="pair"><label class="field"><span>Creator</span><input name="creator" type="text" autocomplete="off"></label><label class="field"><span>Producer</span><input name="producer" type="text" autocomplete="off"></label></div>
+</details><label class="check"><input name="clear_empty" type="checkbox"><span>Clear the details I leave blank</span></label>
+{% endblock %}
+{% block work %}
+<div id="metadata-status" class="status-note"><strong>No PDF inspected yet</strong><span>Choose a PDF to read its details.</span></div>
+{% endblock %}
+{% block submit %}<button class="primary" type="submit">Save the details</button>{% endblock %}

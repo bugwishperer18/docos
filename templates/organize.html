@@ -1,0 +1,17 @@
+{% extends "_tool.html" %}
+{% set slug = "/organize-pdf" %}
+{% set lead = "Drag pages into order, turn them, or leave some out." %}
+{% set form = {"action": "/organize/build", "data-local-tool": "organize", "data-preset-scope": "organize", "data-preset-fields": "page_order,remove_pages,rotate_right,rotate_left,rotate_180", "data-visual-tool": "organize"} %}
+{% set filename = "organized.pdf" %}
+{% set scripts = ["presets.js", "preview-tool.js", "output-filename-tool.js", "local-preview.js", "pdf-visual-tool.js", "local-tools.js", "stage.js"] %}
+{% block settings %}
+<h2>Page plan</h2>
+<p class="fine-print">Arrange the pages on the left, or type the plan here.</p><label class="field"><span>Page order</span><input name="page_order" type="text" value="all" placeholder="all or 3, 1-2, 5" autocomplete="off"></label><label class="field"><span>Remove pages</span><input name="remove_pages" type="text" placeholder="4, 9-12" autocomplete="off"></label><details class="more"><summary>Rotate pages by number</summary>
+<div class="pair"><label class="field"><span>Rotate right</span><input name="rotate_right" type="text" placeholder="2, 5-7" autocomplete="off"></label><label class="field"><span>Rotate left</span><input name="rotate_left" type="text" placeholder="3" autocomplete="off"></label></div><label class="field"><span>Turn upside down</span><input name="rotate_180" type="text" placeholder="8, 10" autocomplete="off"></label><p class="fine-print">Ranges can run backwards: 10-8 gives pages 10, 9, then 8.</p>
+</details>
+{% endblock %}
+{% block work %}
+<div data-visual-status class="status-note"><strong>Preview not loaded</strong><span>Drag pages to reorder them.</span></div>
+<div data-page-grid class="page-grid roomy" aria-label="Pages to organize"></div>
+{% endblock %}
+{% block submit %}<button class="primary" type="submit" disabled>Save the new order</button>{% endblock %}

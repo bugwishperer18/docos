@@ -1,0 +1,19 @@
+{% extends "_base.html" %}
+{% from "_band.html" import band %}
+{% block title %}Admin sign in{% endblock %}
+{% block page %}
+{% include "_topbar.html" %}
+{{ band("Admin sign in", "Enter the admin token set on this DocOS deployment. It stays in this form and is never placed in the URL.", "") }}
+<section class="panel auth-panel">
+    {% if error %}<div class="alert error-alert" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" action="/admin/login">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="field">
+        <span>Admin token</span>
+        <input name="admin_token" type="password" autocomplete="current-password" required autofocus>
+      </label>
+      <button class="primary" type="submit">Sign in</button>
+    </form>
+    <p class="fine-print">Sessions expire automatically. Configure <code>DOCOS_ADMIN_TOKEN</code> on the host before using this area.</p>
+  </section>
+{% endblock %}

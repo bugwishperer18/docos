@@ -1,0 +1,16 @@
+{% extends "_tool.html" %}
+{% set slug = "/ocr-pdf" %}
+{% set lead = "Add real text behind a scan, so you can search and copy it." %}
+{% set form = {"action": "/ocr-pdf/build"} %}
+{% set filename = "ocr.pdf" %}
+{% set scripts = ["preview-tool.js", "output-filename-tool.js", "stage.js"] %}
+{% block notice %}{% if not ocr_available %}<div class="alert" role="status">OCR is not installed on this DocOS host. Install OCRmyPDF and Tesseract, then restart DocOS.</div>{% endif %}{% endblock %}
+{% block submit %}<button class="primary" type="submit"{% if not ocr_available %} disabled{% endif %}>Make it searchable</button>{% endblock %}
+{% block pick %}Choose a scan{% endblock %}
+{% block settings %}
+<h2>About the scan</h2>
+<label class="field"><span>Language</span><select name="language">{% for code, label in ocr_language_options() %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></label>
+<label class="check"><input name="photo" type="checkbox"><span>It is a photo with shadows</span></label><p class="fine-print">Leave this off for flat scans and faint text.</p><details class="more"><summary>More options</summary>
+<label class="field"><span>Pages</span><select name="ocr_mode"><option value="skip-text" selected>Skip pages that have text</option><option value="force-ocr">Read every page again</option></select></label><label class="field"><span>File size</span><select name="optimize"><option value="1" selected>Standard</option><option value="0">Leave as it is</option><option value="2">Smaller</option><option value="3">Smallest</option></select></label><label class="check"><input name="deskew" type="checkbox" checked><span>Straighten pages</span></label><label class="check"><input name="rotate_pages" type="checkbox" checked><span>Turn pages the right way up</span></label>
+</details><p class="fine-print">Clear scans give the best text. Check names and numbers yourself.</p>
+{% endblock %}

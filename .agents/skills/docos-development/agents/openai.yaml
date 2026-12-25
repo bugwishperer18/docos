@@ -1,0 +1,4 @@
+interface:
+  display_name: "DocOS Development"
+  short_description: "Build, test, and ship DocOS changes safely"
+  default_prompt: "Implement this DocOS change using the project conventions, privacy rules, and verification workflow."

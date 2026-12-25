@@ -1,0 +1,153 @@
+{% extends "_base.html" %}
+{% from "_band.html" import band %}
+{% block title %}License Admin{% endblock %}
+{% block page %}
+{% include "_topbar.html" %}
+{{ band("License Admin", "Issue, review and revoke Pro licenses. A raw key is shown only once, and DocOS stores its hash.", "") }}
+<form class="page-actions" method="post" action="/admin/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="secondary" type="submit">Sign out</button></form>
+{% if generated_key %}
+    <div class="alert success-alert" role="status">
+      New license key: <strong>{{ generated_key }}</strong>
+      <span>Save it now. It will not be shown again.</span>
+    </div>
+  {% endif %}
+
+  <section class="admin-summary-grid" aria-label="License summary">
+    <article class="admin-summary-card"><strong>{{ summary.active_licenses }}</strong><span>Active licenses</span></article>
+    <article class="admin-summary-card"><strong>{{ summary.revoked_licenses }}</strong><span>Revoked licenses</span></article>
+    <article class="admin-summary-card"><strong>{{ summary.fulfilled_payments }}</strong><span>Fulfilled payments</span></article>
+    <article class="admin-summary-card"><strong>{{ summary.pending_payments }}</strong><span>Pending payments</span></article>
+    <article class="admin-summary-card"><strong>{{ summary.email_errors }}</strong><span>Email issues</span></article>
+  </section>
+
+  <section class="analytics-grid">
+    <form class="panel" action="/admin/licenses" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <h2>New Pro license</h2>
+      <label class="field"><span>Email, optional</span><input name="email" type="email" placeholder="customer@example.com"></label>
+      <label class="field"><span>Plan</span><input name="plan" type="text" value="pro"></label>
+      <label class="field"><span>Notes</span><input name="notes" type="text" placeholder="Payment reference or internal note"></label>
+      <button class="primary" type="submit">Generate license</button>
+      <p class="fine-print">Admin access uses an expiring secure session. Raw license keys are displayed only at creation.</p>
+    </form>
+
+    <section class="panel">
+      <h2>Payment handoff</h2>
+      {% if checkout_url %}
+        <p class="fine-print">Fallback checkout URL is configured. Stripe API Checkout remains preferred for automatic activation.</p>
+      {% else %}
+        <p class="fine-print">Set Stripe price IDs for automatic monthly and annual Checkout. Use <code>DOCOS_CHECKOUT_URL</code> only as a fallback.</p>
+      {% endif %}
+      {% if smtp_configured %}
+        <p class="fine-print">SMTP is configured. Verified buyers can recover access through short-lived email links.</p>
+      {% else %}
+        <p class="fine-print">SMTP is not configured. Recovery links cannot be emailed until SMTP is connected.</p>
+      {% endif %}
+      {% if stripe_portal_enabled %}
+        <p class="fine-print">Stripe Billing Portal is enabled for active Stripe Pro customers.</p>
+      {% else %}
+        <p class="fine-print">Enable <code>DOCOS_STRIPE_PORTAL_ENABLED=1</code> before launch so customers can manage billing.</p>
+      {% endif %}
+    </section>
+  </section>
+
+  <section class="panel">
+    <form class="preset-save-row" method="get" action="/admin/licenses">
+      <label class="field">
+        <span>Search</span>
+        <input type="text" name="q" value="{{ filters.q or '' }}" placeholder="Email, key prefix, Stripe customer, event">
+      </label>
+      <label class="field">
+        <span>Status</span>
+        <select name="status">
+          <option value="">Any status</option>
+          {% for value in ["active", "revoked", "fulfilled", "pending_license", "email_error"] %}
+            <option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ value }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span>Provider</span>
+        <select name="provider">
+          <option value="">Any provider</option>
+          {% for value in ["stripe", "lemonsqueezy"] %}
+            <option value="{{ value }}" {% if filters.provider == value %}selected{% endif %}>{{ value }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button class="secondary" type="submit">Filter</button>
+    </form>
+  </section>
+
+  <section class="panel analytics-panel">
+    <h2>Webhook events</h2>
+    {% if payments %}
+      <table class="stats-table">
+        <thead><tr><th>Provider</th><th>Email</th><th>Plan</th><th>Amount</th><th>Status</th><th>Stripe refs</th><th>Created</th><th></th></tr></thead>
+        <tbody>
+          {% for item in payments %}
+            <tr>
+              <td>{{ item.provider }}</td>
+              <td>{{ item.email or "-" }}</td>
+              <td>{{ item.plan or "pro" }}</td>
+              <td>{{ item.amount or "-" }} {{ item.currency }}</td>
+              <td>{{ item.status }}</td>
+              <td>
+                <small>{{ item.customer_id or item.event_type or item.event_id }}</small><br>
+                <small>{{ item.subscription_id or "-" }}</small>
+              </td>
+              <td>{{ item.created_at }}</td>
+              <td>
+                {% if not item.license_id %}
+                  <form action="/admin/payments/fulfill" method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="payment_id" value="{{ item.id }}">
+                    <button class="secondary" type="submit">Issue key</button>
+                  </form>
+                {% else %}
+                  {{ item.key_prefix or "Fulfilled" }}
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="fine-print">No payment webhooks have been received yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel analytics-panel">
+    <h2>Recent keys</h2>
+    {% if licenses %}
+      <table class="stats-table">
+        <thead><tr><th>Key</th><th>Email</th><th>Plan</th><th>Status</th><th>Created</th><th>Last verified</th><th></th></tr></thead>
+        <tbody>
+          {% for item in licenses %}
+            <tr>
+              <td>{{ item.key_prefix }}</td>
+              <td>{{ item.email or "-" }}</td>
+              <td>{{ item.plan }}</td>
+              <td>{{ item.status }}</td>
+              <td>{{ item.created_at }}</td>
+              <td>{{ item.last_verified_at or "-" }}</td>
+              <td>
+                {% if item.status == "active" %}
+                  <form action="/admin/licenses/revoke" method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="license_id" value="{{ item.id }}">
+                    <button class="secondary danger-outline" type="submit">Revoke</button>
+                  </form>
+                {% else %}
+                  -
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="fine-print">No licenses have been created yet.</p>
+    {% endif %}
+  </section>
+{% endblock %}

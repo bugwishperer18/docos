@@ -1,0 +1,17 @@
+{% extends "_tool.html" %}
+{% set slug = "/compress-pdf" %}
+{% set lead = "Make a file small enough to send." %}
+{% set form = {"action": "/compress/build", "data-preset-scope": "compress", "data-preset-fields": "mode,target_size,target_unit"} %}
+{% set filename = "compressed.pdf" %}
+{% set scripts = ["presets.js", "preview-tool.js", "output-filename-tool.js", "compress-tool.js", "stage.js"] %}
+{% block settings %}
+<fieldset class="choices"><legend>How small?</legend>
+<label><input type="radio" name="mode" value="balanced" checked><span>Balanced<small>Good for email. Pages may become images</small></span></label>
+<label><input type="radio" name="mode" value="standard"><span>Keep text sharp<small>Text stays selectable. Saves less</small></span></label>
+<label><input type="radio" name="mode" value="small"><span>Small<small>Every page may become a lighter image</small></span></label>
+<label><input type="radio" name="mode" value="smallest"><span>Smallest<small>For strict limits. Fine print may blur</small></span></label>
+</fieldset>
+<div class="pair target-size"><label class="field"><span>Target size</span><input name="target_size" type="number" min="0.04" step="0.01" inputmode="decimal" data-target-size></label><label class="field"><span>Unit</span><select name="target_unit" data-target-unit><option value="MB" selected>MB</option><option value="KB">KB</option></select></label></div>
+<p class="fine-print" data-target-size-help>Minimum target: 0.04 MB. Exact target sizes are not always possible.</p>
+{% endblock %}
+{% block submit %}<button class="primary" type="submit" data-processing-label="Compressing PDF...">Compress and download</button>{% endblock %}

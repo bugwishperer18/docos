@@ -1,0 +1,11 @@
+{% extends "_tool.html" %}
+{% set slug = "/clean-pdf" %}
+{% set lead = "Remove the author, title and other hidden details before you share a file." %}
+{% set form = {"action": "/clean-pdf/build"} %}
+{% set filename = "cleaned.pdf" %}
+{% set scripts = ["preview-tool.js", "output-filename-tool.js", "stage.js"] %}
+{% block settings %}
+<h2>What to remove</h2>
+<label class="check"><input type="checkbox" checked disabled><span>Hidden document details</span></label><label class="check"><input name="remove_annotations" type="checkbox"><span>Comments and annotations</span></label><label class="check"><input name="keep_minimal_metadata" type="checkbox"><span>Record DocOS as the producer</span></label><p class="fine-print">Clean does not change what is written on the pages. To black out text, use <a href="/redact-pdf">Redact</a>.</p>
+{% endblock %}
+{% block submit %}<button class="primary" type="submit">Clean and download</button>{% endblock %}

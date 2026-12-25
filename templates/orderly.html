@@ -1,0 +1,21 @@
+{% extends "_tool.html" %}
+{% set slug = "/orderly" %}
+{% set lead = "Join documents with a header on each, running page numbers and a contents page." %}
+{% set form = {"action": "/orderly/build"} %}
+{% set filename = "orderly-bundle.pdf" %}
+{% set scripts = ["preview-tool.js", "output-filename-tool.js", "app.js", "stage.js"] %}
+{% block file %}<input id="pdfs" name="pdfs" type="file" accept="application/pdf,.pdf" multiple required>{% endblock %}
+{% block pick %}Choose PDFs{% endblock %}
+{% block again %}Choose other PDFs{% endblock %}
+{% block password_summary %}Some of these have a password{% endblock %}
+{% block password_note %}One password is tried on every locked file. The bundle is not password protected.{% endblock %}
+{% block settings %}
+<h2>Bundle</h2>
+<label class="check"><input name="toc" type="checkbox" checked><span>Add a contents page</span></label><label class="field"><span>Header size</span><input name="font_size" type="number" min="6" max="16" value="9"></label><dl class="facts"><div><dt>Documents</dt><dd id="summary-docs">0</dd></div><div><dt>Total size</dt><dd id="summary-size">0 KB</dd></div><div><dt>Contents page</dt><dd id="summary-toc">On</dd></div></dl>
+{% endblock %}
+{% block work %}
+<div class="work-head"><h2>Documents, in order</h2><span id="file-count" class="count">0 files</span></div>
+<div id="empty-state" hidden></div>
+<ol id="file-list" class="file-list"></ol>
+{% endblock %}
+{% block submit %}<button id="build-button" class="primary" type="submit" disabled>Create the bundle</button>{% endblock %}

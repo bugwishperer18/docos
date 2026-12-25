@@ -1,0 +1,11 @@
+{% extends "_tool.html" %}
+{% set slug = "/pdf-to-text" %}
+{% set lead = "Copy the words out of a PDF into a plain text file." %}
+{% set form = {"action": "/pdf-to-text/build"} %}
+{% set filename = "extracted-text.txt" %}
+{% set scripts = ["preview-tool.js", "output-filename-tool.js", "stage.js"] %}
+{% block settings %}
+<h2>Text file</h2>
+<label class="check"><input name="include_page_headers" type="checkbox" checked><span>Mark where each page starts</span></label><p class="fine-print">This works when you can select the text in the PDF. A scan has to go through OCR first. Layout and columns are not kept.</p>
+{% endblock %}
+{% block submit %}<button class="primary" type="submit">Download the text</button>{% endblock %}

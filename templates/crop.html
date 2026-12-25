@@ -1,0 +1,17 @@
+{% extends "_tool.html" %}
+{% set slug = "/crop-pdf" %}
+{% set lead = "Trim wide margins and dark scan edges." %}
+{% set form = {"action": "/crop-pdf/build", "data-preset-scope": "crop", "data-preset-fields": "pages,margin,left_margin,right_margin,top_margin,bottom_margin", "data-visual-tool": "crop"} %}
+{% set filename = "cropped.pdf" %}
+{% set scripts = ["presets.js", "preview-tool.js", "output-filename-tool.js", "pdf-visual-tool.js", "stage.js"] %}
+{% block settings %}
+<h2>What to trim</h2>
+<label class="field"><span>Margin on every side, in points</span><input name="margin" type="number" min="0" max="1440" step="1" value="18"></label><p class="fine-print">72 points make 1 inch. You can also draw the crop on the preview.</p><details class="more"><summary>Set each side</summary>
+<div class="pair"><label class="field"><span>Left</span><input name="left_margin" type="number" min="0" max="1440" step="1" placeholder="18"></label><label class="field"><span>Right</span><input name="right_margin" type="number" min="0" max="1440" step="1" placeholder="18"></label></div><div class="pair"><label class="field"><span>Top</span><input name="top_margin" type="number" min="0" max="1440" step="1" placeholder="18"></label><label class="field"><span>Bottom</span><input name="bottom_margin" type="number" min="0" max="1440" step="1" placeholder="18"></label></div><p class="fine-print">A side you fill in replaces the margin above.</p>
+</details><label class="field"><span>Pages</span><input name="pages" type="text" value="all" placeholder="all or 1-3, 5, 8-10" autocomplete="off"></label><label class="field"><span>Content outside the crop</span><select name="crop_mode"><option value="hide" selected>Hide it, keep text and forms</option><option value="permanent">Remove it permanently</option></select></label><p class="fine-print">Hidden content stays in the file and can be recovered. Permanent removal turns every page into an image, so text can no longer be selected and forms, links, and bookmarks are lost.</p>
+{% endblock %}
+{% block work %}
+<div data-visual-status class="status-note"><strong>Preview not loaded</strong><span>Drag a rectangle on the page to set the crop.</span></div>
+<div data-crop-canvas class="page-canvas" aria-label="Crop preview"></div>
+{% endblock %}
+{% block submit %}<button class="primary" type="submit">Crop and download</button>{% endblock %}
