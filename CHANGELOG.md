@@ -2,6 +2,10 @@
 
 Significant product and operational changes are documented here. Dates use UTC.
 
+## Unreleased
+
+- Added an Android app that opens the DocOS site full screen from its own icon.
+
 ## 1.0.0 - 2026-12-24
 
 The first tagged release.

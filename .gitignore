@@ -16,6 +16,8 @@ config.yaml
 *.key
 *.crt
 *.p12
+*.jks
+*.keystore
 *.db
 *.zip
 *.sqlite
@@ -27,3 +29,7 @@ temp/
 uploads/
 downloads/
 docos-state-*/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties

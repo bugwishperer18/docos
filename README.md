@@ -66,6 +66,16 @@ These commands answer only the computer they run on. Before you let other people
 
 To enable Word to PDF and PowerPoint to PDF locally, install LibreOffice and make sure `soffice` or `libreoffice` is available on your `PATH`. DocOS shows these two converters only when it finds LibreOffice, and OCR only when it finds OCRmyPDF.
 
+## Android App
+
+The app in `android/` opens the DocOS site full screen from its own icon. It uses the phone's Chrome, or another browser that supports it, so every tool works as it does on the site:
+
+- Join, Split, Rotate, and Organize run on the phone, and those files are not uploaded.
+- Every other tool sends the file to the DocOS host for that request, as the site does.
+- Finished files go to the phone's Downloads folder. The app has no permissions, and needs a connection to open.
+
+See [android/README.md](android/README.md) to build, sign, or point it at your own host.
+
 ## Testing
 
 ```bash
