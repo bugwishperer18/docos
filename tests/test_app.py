@@ -1,8 +1,10 @@
 import os
 import json
 import re
+import tempfile
 import time
 import zipfile
+from datetime import date
 from io import BytesIO
 from pathlib import Path
 from unittest import TestCase, main
@@ -27,8 +29,8 @@ from reportlab.pdfgen import canvas as rl_canvas
 
 import app as docos
 
-# Public hosts keep the daily limit and a Pro-only Batch.
-on_a_limited_host = patch.dict(os.environ, {"DOCOS_FREE_LIMITS": "1"})
+# Public hosts keep the daily limit and, outside the free offer, a Pro-only Batch.
+on_a_limited_host = patch.dict(os.environ, {"DOCOS_FREE_LIMITS": "1", "DOCOS_BATCH_FREE_UNTIL": ""})
 
 
 def make_pdf(pages=1):
@@ -342,9 +344,121 @@ class DocOSAppTests(TestCase):
                 self.assertTrue(docos._free_limits_enabled())
         with patch.dict(os.environ, {"FLASK_ENV": "production", "DOCOS_FREE_LIMITS": "0"}, clear=False):
             self.assertFalse(docos._free_limits_enabled())
-        with patch.dict(os.environ, {"DOCOS_FREE_LIMITS": "1"}, clear=False):
+        with on_a_limited_host:
             self.assertIn("data-pro-gate", self.client.get("/batch").get_data(as_text=True))
             self.assertIn(b"Activate DocOS Pro", batch().data)
+
+    def forget_requests(self):
+        """Tests in this file share one minute of the rate limit, so a test that sends many requests must not use it up."""
+        docos._ensure_rate_limit_db()
+        with docos._sqlite_connection(docos.RATE_LIMIT_DB_PATH) as connection:
+            connection.execute("DELETE FROM rate_limits")
+
+    def run_batches(self):
+        """Run every uploaded batch workflow that needs no extra engine, without Pro."""
+        extra = {
+            "compress": {"mode": "standard"},
+            "stamp": {"stamp_type": "text", "stamp_text": "DRAFT"},
+            "convert": {"conversion": "pdf-to-jpg"},
+            "organize": {"page_order": "all"},
+            "lock": {"password": "secret-pass", "confirm_password": "secret-pass"},
+        }
+        return {
+            name: self.client.post(
+                f"/batch/{name}",
+                data={"pdfs": [(make_pdf(), "one.pdf"), (make_pdf(), "two.pdf")], **fields},
+                content_type="multipart/form-data",
+            )
+            for name, fields in extra.items()
+        }
+
+    def test_batch_offer_opens_batch_through_its_last_day_then_hides_it(self):
+        self.forget_requests()
+        self.addCleanup(self.forget_requests)
+        def on(day, **settings):
+            clock = patch.object(docos, "date", wraps=date, **{"today.return_value": day})
+            return clock, patch.dict(os.environ, {"DOCOS_FREE_LIMITS": "1", "DOCOS_BATCH_FREE_UNTIL": "2030-06-15", **settings})
+
+        def surfaces():
+            tools = {tool["slug"]: tool for tool in self.client.get("/api/tools").get_json()["tools"]}
+            return (
+                tools.get("/batch"),
+                "/batch<" in self.client.get("/sitemap.xml").get_data(as_text=True),
+                'href="/batch"' in self.client.get("/").get_data(as_text=True),
+                'data-batch="1"' in self.client.get("/").get_data(as_text=True),
+            )
+
+        for isolated in ("0", "1"):
+            clock, settings = on(date(2030, 6, 15), DOCOS_ISOLATE_PROCESSING=isolated)
+            with clock, settings:
+                page = self.client.get("/batch").get_data(as_text=True)
+                self.assertIn("Available for a limited time", page)
+                self.assertIn("until 15 June 2030", page)
+                self.assertNotIn("data-pro-gate", page)
+                self.assertNotIn('id="watch-folder"', page)
+                self.assertIn('data-limits="1"', page)  # The daily export limit stays.
+                self.assertIn("Until 15 June 2030", self.client.get("/pro").get_data(as_text=True))
+                tool, *shown = surfaces()
+                self.assertFalse(tool["pro_required"])
+                self.assertEqual(shown, [True, True, True])
+                for name, response in self.run_batches().items():
+                    with self.subTest(workflow=name, isolated=isolated):
+                        self.assertEqual(response.status_code, 200)
+                        names = zip_names(response)
+                        self.assertEqual(len(names), 3)
+                        self.assertIn("docos-batch-report.csv", names)
+
+        # The day after, with an unreadable or empty date, or with Pro on sale, Batch needs Pro again.
+        closed = [on(date(2030, 6, 16)), on(date(2030, 6, 1), DOCOS_BATCH_FREE_UNTIL="soon"), on(date(2030, 6, 1), DOCOS_BATCH_FREE_UNTIL="")]
+        for clock, settings in closed:
+            with clock, settings:
+                self.assertEqual(surfaces(), (None, False, False, False))
+                page = self.client.get("/batch").get_data(as_text=True)
+                self.assertNotIn("limited time", page)
+                self.assertIn("data-pro-gate", page)
+                for response in self.run_batches().values():
+                    self.assertEqual(response.status_code, 400)
+                    self.assertIn(b"Activate DocOS Pro", response.data)
+        clock, settings = on(date(2030, 6, 1), DOCOS_PAYMENTS_ENABLED="1")
+        with clock, settings:
+            tool, *shown = surfaces()
+            self.assertTrue(tool["pro_required"])
+            self.assertEqual(shown, [True, True, True])
+            self.assertEqual(self.run_batches()["compress"].status_code, 400)
+
+    def test_a_failed_batch_during_the_offer_shows_the_same_offer_and_limits(self):
+        settings = {"DOCOS_FREE_LIMITS": "1", "DOCOS_SERVER_QUOTAS_ENABLED": "0", "DOCOS_BATCH_FREE_UNTIL": "9999-12-31"}
+        for isolated in ("0", "1"):
+            with self.subTest(isolated=isolated), patch.dict(os.environ, {**settings, "DOCOS_ISOLATE_PROCESSING": isolated}):
+                response = self.client.post(
+                    "/batch/lock",
+                    data={"pdfs": [(make_pdf(), "one.pdf")], "password": "first-pass", "confirm_password": "other-pass"},
+                    content_type="multipart/form-data",
+                )
+                page = response.get_data(as_text=True)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn('role="alert"', page)
+                self.assertIn("until 31 December 9999", page)
+                self.assertIn('data-limits="1"', page)
+                self.assertNotIn("data-pro-gate", page)
+                self.assertNotIn('id="watch-folder"', page)
+
+    def test_batch_offer_keeps_the_daily_quota_and_watch_folder_limits(self):
+        self.forget_requests()
+        self.addCleanup(self.forget_requests)
+        settings = {"DOCOS_FREE_LIMITS": "1", "DOCOS_SERVER_QUOTAS_ENABLED": "1", "DOCOS_BATCH_FREE_UNTIL": "9999-12-31",
+                    "DOCOS_ENABLE_WATCH_FOLDER": "1"}
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, settings), \
+                patch.object(docos, "QUOTA_DB_PATH", Path(folder) / "quotas.sqlite3"), \
+                patch.object(docos, "_quota_db_ready", False), patch.object(docos, "FREE_EXPORTS_PER_DAY", 2):
+            codes = [response.status_code for response in self.run_batches().values()]
+            self.assertEqual(codes, [200, 200, 429, 429, 429])
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {**settings, "DOCOS_SERVER_QUOTAS_ENABLED": "0"}):
+            page = self.client.get("/batch").get_data(as_text=True)
+            self.assertEqual(page.count("data-pro-gate"), 1)
+            response = self.client.post("/batch/watch-folder", data={"source_folder": folder, "output_folder": folder})
+            self.assertEqual(response.status_code, 400)
+            self.assertIn(b"Activate DocOS Pro", response.data)
 
     def test_browser_posts_reject_cross_site_requests_but_allow_same_origin(self):
         rejected = self.client.post(

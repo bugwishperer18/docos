@@ -1,7 +1,7 @@
 {% extends "_base.html" %}
 {% from "_band.html" import band %}
 {% set scripts = ["preview-tool.js", "output-filename-tool.js", "compress-tool.js", "batch-tool.js", "batch-tabs.js"] %}
-{% macro pro_gate() %}{% if free_limits %}<div class="pro-gate" data-pro-gate>
+{% macro pro_gate(needs_pro=batch_needs_pro) %}{% if needs_pro %}<div class="pro-gate" data-pro-gate>
         <strong>Batch needs DocOS Pro</strong>
         {% if payments_enabled %}
         <span>Activate DocOS Pro to run batch workflows.</span>
@@ -15,6 +15,16 @@
 {% include "_topbar.html" %}
 {{ band("Batch", "Run one job on up to 25 PDFs and download them together in a ZIP.", "batch") }}
 {% include "_messages.html" %}
+{% set offer_end = batch_offer_end() %}
+{# Watch Folder is not part of the offer, so it shows only where the host turned it on. #}
+{% set show_watch = watch_folder_enabled or not offer_end %}
+
+  {% if offer_end %}
+    <div class="alert success-alert" role="status" data-batch-offer>
+      <strong>Available for a limited time</strong>
+      <span>Batch is free for everyone until {{ offer_end }}. Each ZIP counts as one of your {{ daily_exports }} daily exports.</span>
+    </div>
+  {% endif %}
 
   {% if watch_result %}
     <div class="alert success-alert" role="status">
@@ -32,7 +42,9 @@
     {% if ocr_installed() %}
     <a href="#batch-ocr">OCR</a>
     {% endif %}
+    {% if show_watch %}
     <a href="#watch-folder">Watch</a>
+    {% endif %}
   </nav>
 
   <form id="batch-compress" class="builder" action="/batch/compress" method="post" enctype="multipart/form-data" data-pro-required="true">
@@ -330,6 +342,7 @@
   </form>
   {% endif %}
 
+  {% if show_watch %}
   <form id="watch-folder" class="builder batch-secondary" action="/batch/watch-folder" method="post" data-pro-required="true">
     <input type="hidden" name="entitlement_token" data-entitlement-field>
     <section class="panel upload-panel">
@@ -353,7 +366,7 @@
 
     <aside class="panel settings-panel">
       <h2>Choose workflow</h2>
-      {{ pro_gate() }}
+      {{ pro_gate(free_limits) }}
       <label class="field">
         <span>Workflow</span>
         <select name="workflow">
@@ -397,4 +410,5 @@
       <button class="primary" type="submit" data-pro-submit {% if not watch_folder_enabled %}disabled data-engine-unavailable="true"{% endif %}>Run folder workflow</button>
     </aside>
   </form>
+  {% endif %}
 {% endblock %}

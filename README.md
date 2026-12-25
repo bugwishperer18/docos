@@ -34,7 +34,7 @@ The app is designed for local-first document work. When you run DocOS on your ow
 - Unlock: remove PDF password security when you have the current password and permission.
 - Sign: add a signature to a PDF.
 - Stamp: add text or image overlays to a PDF.
-- Batch: workflows for compressing, stamping, converting PDF pages to JPG or text-based DOCX, organizing, locking, OCR processing, and trusted local folder runs. A public host can reserve Batch for Pro.
+- Batch: workflows for compressing, stamping, converting PDF pages to JPG or text-based DOCX, organizing, locking, OCR processing, and trusted local folder runs. A public host can reserve Batch for Pro or open it for a limited time.
 
 ## Run Your Own Copy
 
@@ -226,7 +226,7 @@ DocOS includes a production-oriented Pro licensing foundation.
 - `/api/license/status` validates saved entitlement tokens.
 - `/api/license/recover` sends short-lived Pro activation links when SMTP is configured.
 - `/api/billing/portal` opens Stripe's hosted customer portal for active Stripe Pro purchases.
-- `/batch` provides these workflows, which need Pro while free limits are on: batch PDF compression, stamping, PDF-to-JPG conversion, text-based PDF-to-DOCX conversion, organizing, locking, OCR through a local OCRmyPDF/Tesseract installation, and Watch Folder runs for trusted local instances.
+- `/batch` provides these workflows, which need Pro while free limits are on and no free offer is running (see `DEPLOYMENT.md`): batch PDF compression, stamping, PDF-to-JPG conversion, text-based PDF-to-DOCX conversion, organizing, locking, OCR through a local OCRmyPDF/Tesseract installation, and Watch Folder runs for trusted local instances.
 - Set `DOCOS_ENABLE_WATCH_FOLDER=1` only on a trusted local DocOS instance. Watch Folder scans one local source folder, ignores symlinks, processes up to 25 PDFs, and writes results into a new output subfolder without deleting source files.
 - `/admin/licenses` lets an admin generate and revoke licenses. Set `DOCOS_ADMIN_TOKEN`, then sign in at `/admin/login`; state-changing forms use CSRF protection and tokens are never placed in URLs.
 - License keys are stored as SHA-256 hashes. The raw key is shown only once after creation, and recovery links are short-lived and single-use.

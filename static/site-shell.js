@@ -1,6 +1,7 @@
 (() => {
   const sourceUrl = document.currentScript?.dataset.sourceUrl;
   const proPage = document.currentScript?.dataset.pro === "1";
+  const batchListed = document.currentScript?.dataset.batch === "1";
   const recentKey = "docos:recent-tools";
   const shortcut = /Mac|iPhone|iPad/.test(navigator.platform || "") ? "⌘K" : "Ctrl K";
   const maxRecent = 6;
@@ -39,7 +40,7 @@
       </div>
       <nav aria-label="Footer navigation">
         <a href="/">Tools</a>
-        <a href="/batch">Batch</a>
+        ${batchListed ? '<a href="/batch">Batch</a>' : ""}
         ${proPage ? '<a href="/pro">DocOS Pro</a>' : ""}
         <a href="/privacy">Privacy</a>
         <a href="/terms">Terms</a>

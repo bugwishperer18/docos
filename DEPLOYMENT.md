@@ -52,6 +52,7 @@ DOCOS_RATE_LIMIT_DB=/var/data/docos/rate-limit.sqlite3
 DOCOS_QUOTA_DB=/var/data/docos/quotas.sqlite3
 DOCOS_SERVER_QUOTAS_ENABLED=1
 DOCOS_FREE_LIMITS=1
+DOCOS_BATCH_FREE_UNTIL=2027-03-31
 DOCOS_FREE_EXPORTS_PER_DAY=10
 DOCOS_MAX_PDF_PAGES=500
 DOCOS_MAX_PREVIEW_PAGES=80
@@ -91,6 +92,8 @@ In production mode every host name is accepted unless this is set.
 ## Daily Limit And Batch
 
 Production mode limits each browser to `DOCOS_FREE_EXPORTS_PER_DAY` exports and keeps Batch for Pro, because anyone can reach a public host. A copy outside production mode has neither limit. Set `DOCOS_FREE_LIMITS=0` to lift them on a host that only people you trust can reach. While `DOCOS_PAYMENTS_ENABLED=1`, the limits stay on.
+
+While Pro is not on sale, such a host opens Batch to everyone for a limited time and says so on the Batch page. The daily limit still applies, and Watch Folder still needs Pro. `DOCOS_BATCH_FREE_UNTIL` sets the last day as `YYYY-MM-DD`, by the server's clock. Without it, the date is `BATCH_FREE_UNTIL` in `app.py`. Leave it empty to end the offer now. After the last day, Batch leaves the menus, search and sitemap, and people with a license key can still use it at `/batch`.
 
 ## Host Checklist
 

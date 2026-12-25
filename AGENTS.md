@@ -99,7 +99,7 @@ npm run test:browser
 - Keep server-generated download names sanitized even when the browser supplies an output name.
 - `_free_limits_enabled()` decides whether a copy has limits. They are on in production mode, with server quotas, or while Pro is on sale, and off on a copy people run for themselves. `DOCOS_FREE_LIMITS` overrides the default.
 - With limits on, free exports default to 10 per day. The browser meter always applies; hosted deployments may add signed-token server quotas.
-- With limits on, Batch is Pro-gated. Do not rely only on hidden UI; preserve server-side entitlement validation.
+- With limits on, Batch is Pro-gated, except during the free offer. `_batch_offer_end()` decides that from `BATCH_FREE_UNTIL` or `DOCOS_BATCH_FREE_UNTIL`. The offer never lifts the daily limit or opens Watch Folder. Without an offer or Pro on sale, `_batch_listed()` keeps Batch out of the menus. Do not rely only on hidden UI; preserve server-side entitlement validation.
 - Stripe is the primary checkout and billing path. Never log secrets, license keys, recovery tokens, or webhook signatures.
 - License keys are hashed at rest. Recovery links use short-lived signed tokens and neutral request responses.
 
