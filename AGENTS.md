@@ -48,6 +48,7 @@ npm run test:browser
 - `tests/`: Flask and PDF operation coverage.
 - `scripts/browser_smoke.mjs`: desktop and mobile interaction coverage.
 - `render.yaml`, `Dockerfile`, and `Procfile`: hosted deployment definitions.
+- `compose.yaml`: a copy on one computer, built from the same `Dockerfile`. Hosts do not read it.
 
 ## Canonical Tool Model
 

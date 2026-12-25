@@ -123,3 +123,25 @@ jobs:
           ignore-unfixed: true
           vuln-type: os,library
           severity: CRITICAL,HIGH
+
+  local-install:
+    # Most Macs have ARM processors, and the other jobs run on x86.
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install with the README's command
+        run: docker compose up --build --detach --wait
+
+      - name: Check pages, OCR, Office conversion, and Batch
+        run: |
+          ./scripts/smoke_test.sh http://127.0.0.1:5001
+          docker compose exec --no-TTY docos python - < scripts/container_check.py
+          curl --fail --silent http://127.0.0.1:5001/samples/basic.pdf --output /tmp/sample.pdf
+          curl --fail --silent --show-error --form pdfs=@/tmp/sample.pdf --form mode=standard http://127.0.0.1:5001/batch/compress --output /tmp/batch.zip
+          unzip -t /tmp/batch.zip
+
+      - name: Show the log after a failure
+        if: failure()
+        run: docker compose logs
