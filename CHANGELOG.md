@@ -2,6 +2,10 @@
 
 Significant product and operational changes are documented here. Dates use UTC.
 
+## Unreleased
+
+- Added `compose.yaml`, so `docker compose up --build --detach` installs a copy on one computer that restarts with Docker. Hosted copies are unchanged.
+
 ## 1.0.0 - 2026-12-24
 
 The first tagged release.

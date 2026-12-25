@@ -40,14 +40,22 @@ The app is designed for local-first document work. When you run DocOS on your ow
 
 A copy you run yourself has every tool, no daily export limit, and an open Batch. It needs no account or settings.
 
-With Docker, which includes LibreOffice and English and Nepali OCR:
+With Docker, which includes LibreOffice and English and Nepali OCR. On a Mac or Windows, install [Docker Desktop](https://docs.docker.com/get-started/get-docker/) and open it first:
 
 ```bash
-git clone --branch v1.0.0 --depth 1 https://github.com/bugwishperer18/docos.git
+git clone https://github.com/bugwishperer18/docos.git
 cd docos
-docker build -t docos .
-docker run --rm -p 127.0.0.1:5001:5001 docos
+docker compose up --build --detach
 ```
+
+The first build downloads LibreOffice and the OCR engines, so it takes several minutes. Then open `http://127.0.0.1:5001`. DocOS keeps running in the background and starts again whenever Docker does. In the `docos` folder:
+
+- Stop and remove it: `docker compose down`
+- Update it: `git pull`, then `docker compose build --pull --no-cache`, then `docker compose up --detach`. This also updates LibreOffice and the OCR engines, so run it now and then for their security fixes.
+- Use another port: put `DOCOS_PORT=5050` in a file named `.env`, then `docker compose up --detach`. Only the port is read from that file. Put any other DocOS setting under `environment:` in a `compose.override.yaml`.
+- See what went wrong: `docker compose logs`
+
+This copy is separate from any hosted DocOS. Documents are worked on in the container's memory and are gone when each request ends.
 
 Or with Python 3.12, on Linux or macOS:
 
@@ -60,7 +68,7 @@ python3 -m pip install -r requirements.txt
 PORT=5001 ./run_app.sh
 ```
 
-Open `http://127.0.0.1:5001`. Press Ctrl+C in the terminal to stop.
+Open `http://127.0.0.1:5001`. Press Ctrl+C in the terminal to stop the Python version.
 
 These commands answer only the computer they run on. Before you let other people reach a copy, read [DEPLOYMENT.md](DEPLOYMENT.md). A copy in production mode turns the daily limit and the Batch lock on unless you set `DOCOS_FREE_LIMITS=0`.
 
@@ -159,6 +167,7 @@ gunicorn --config gunicorn.conf.py app:app
 This repository includes:
 
 - `Dockerfile` for container hosting.
+- `compose.yaml` for a copy on one computer. Hosts do not use it.
 - `render.yaml` for Render Blueprint deployment.
 - `Procfile` for platforms that use a process file.
 

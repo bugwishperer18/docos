@@ -1,0 +1,23 @@
+# A copy of DocOS for one computer: docker compose up --build --detach
+# Hosted deployments use render.yaml or the Dockerfile directly and never read this file.
+name: docos
+
+services:
+  docos:
+    build: .
+    image: docos
+    # Only this computer can open it. Set DOCOS_PORT if another program uses 5001.
+    ports:
+      - "127.0.0.1:${DOCOS_PORT:-5001}:5001"
+    # Start again with Docker, until "docker compose down".
+    restart: unless-stopped
+    # Stops leftover OCR and Office processes after a timeout.
+    init: true
+    # Documents are worked on in memory, and nothing else in the container can be written.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

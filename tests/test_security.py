@@ -181,6 +181,12 @@ class SecurityTests(TestCase):
         with patch.dict(os.environ, {"DOCOS_PROCESSOR_LIMITS": "1"}):
             self.assertEqual(docos._processor_environment("/tmp/job")["DOCOS_PROCESSOR_LIMITS_ENABLED"], "1")
 
+    def test_local_install_is_private_to_the_computer(self):
+        compose = (ROOT / "compose.yaml").read_text(encoding="utf-8")
+        self.assertIn('"127.0.0.1:${DOCOS_PORT:-5001}:5001"', compose)
+        self.assertIn("read_only: true", compose)
+        self.assertNotIn("volumes:", compose)
+
 
 if __name__ == "__main__":
     main()
