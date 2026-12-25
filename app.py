@@ -40,7 +40,7 @@ except ImportError:  # Windows has no fcntl, so local copies there run without a
     fcntl = None
 
 from docx import Document
-from flask import Flask, flash, g, jsonify, make_response, redirect, render_template, request, send_file, send_from_directory, session, url_for
+from flask import Flask, abort, flash, g, jsonify, make_response, redirect, render_template, request, send_file, send_from_directory, session, url_for
 from markupsafe import escape
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from PIL import Image, ImageDraw, ImageOps
@@ -4285,6 +4285,20 @@ def health():
     if revision:
         payload["revision"] = revision[:12]
     return payload
+
+
+# The site that the app in android/ opens. It matches docosUrl in android/gradle.properties.
+ANDROID_APP_HOST = "docos-mwyq.onrender.com"
+
+
+@app.get("/.well-known/assetlinks.json")
+def android_asset_links():
+    """Android asks for this file before it lets the DocOS app fill the screen without an address bar."""
+    # Another host must not vouch for an app that its owner did not build.
+    if request.host != ANDROID_APP_HOST:
+        abort(404)
+    # Kept for a day, so opening the app does not always wait for a free host that has been asleep.
+    return send_from_directory(app.static_folder, "assetlinks.json", mimetype="application/json", max_age=86400)
 
 
 @app.get("/favicon.ico")

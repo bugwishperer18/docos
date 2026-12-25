@@ -13,6 +13,8 @@ htmlcov/
 *.key
 *.crt
 *.p12
+*.jks
+*.keystore
 source/
 output/
 instance/
@@ -30,3 +32,4 @@ downloads/
 *.ppt
 *.pptx
 *.zip
+android/

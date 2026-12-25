@@ -107,6 +107,21 @@ class HostingTests(TestCase):
                     server.terminate()
                     server.wait(timeout=30)
 
+    def test_site_vouches_for_the_android_app(self):
+        properties = Path(docos.app.root_path, "android/gradle.properties").read_text(encoding="utf-8")
+        self.assertIn(f"docosUrl=https://{docos.ANDROID_APP_HOST}\n", properties)
+        with patch.dict(os.environ, {"DOCOS_ALLOWED_HOSTS": docos.ANDROID_APP_HOST}):
+            response = self.client.get("/.well-known/assetlinks.json", headers={"Host": docos.ANDROID_APP_HOST})
+        self.assertEqual(self.client.get("/.well-known/assetlinks.json").status_code, 404)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.mimetype, "application/json")
+        self.assertEqual(response.cache_control.max_age, 86400)
+        target = response.get_json()[0]["target"]
+        response.close()
+        build = Path(docos.app.root_path, "android/app/build.gradle.kts").read_text(encoding="utf-8")
+        self.assertIn(f'applicationId = "{target["package_name"]}"', build)
+        self.assertRegex(target["sha256_cert_fingerprints"][0], r"^([0-9A-F]{2}:){31}[0-9A-F]{2}$")
+
 
 if __name__ == "__main__":
     main()

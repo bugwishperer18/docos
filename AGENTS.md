@@ -47,6 +47,7 @@ npm run test:browser
 - `static/`: shared behavior and per-tool visual editors.
 - `tests/`: Flask and PDF operation coverage.
 - `scripts/browser_smoke.mjs`: desktop and mobile interaction coverage.
+- `android/`: the Android app, which opens the site full screen in the phone's browser (a Trusted Web Activity). It holds no tool code. `static/assetlinks.json` names the app and its signing key. Read `android/README.md` before changing either.
 - `render.yaml`, `Dockerfile`, and `Procfile`: hosted deployment definitions.
 - `compose.yaml`: a copy on one computer, built from the same `Dockerfile`. Hosts do not read it.
 
