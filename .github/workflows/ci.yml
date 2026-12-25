@@ -71,6 +71,15 @@ jobs:
           npm run test:browser
           DOCOS_BROWSER_SMOKE_URL=http://127.0.0.1:5002 npm run test:browser
 
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build and lint the Android app
+        run: cd android && JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew --no-daemon assembleDebug assembleRelease lintDebug
+
   secrets:
     runs-on: ubuntu-latest
     permissions:

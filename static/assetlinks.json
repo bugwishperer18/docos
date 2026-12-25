@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.bugwishperer18.docos",
+      "sha256_cert_fingerprints": [
+        "2C:29:DD:DC:88:C3:06:66:6E:B6:57:47:C1:75:04:91:E7:96:9F:6C:F5:98:B0:70:FA:5D:4C:2C:60:AF:4D:2B"
+      ]
+    }
+  }
+]
