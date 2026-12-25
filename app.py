@@ -719,6 +719,11 @@ def _is_production():
     )
 
 
+# Pages OCR reads at once, or 0 to use every processor core. Each page needs its own memory,
+# and small hosts report more cores than they give, so production reads one at a time.
+OCR_JOBS = max(0, int(os.environ.get("DOCOS_OCR_JOBS") or (1 if _is_production() else 0)))
+
+
 def _source_url():
     """Where visitors can get this copy's source code, as AGPL section 13 requires of modified copies."""
     configured = os.environ.get("DOCOS_SOURCE_URL", "").strip()
@@ -2240,6 +2245,8 @@ def _processor_environment(workspace):
         "DOCOS_PROCESSOR_TIMEOUT_SECONDS": str(PROCESSOR_TIMEOUT_SECONDS),
         "DOCOS_PROCESSOR_MEMORY_MB": str(PROCESSOR_MEMORY_MB),
         "DOCOS_PROCESSOR_CPU_SECONDS": str(PROCESSOR_CPU_SECONDS),
+        # The child does not know that this is a production host.
+        "DOCOS_OCR_JOBS": str(OCR_JOBS),
     }
     for name in (
         "DOCOS_MAX_UPLOAD_MB",
@@ -3722,6 +3729,8 @@ def _run_ocr(input_path, output_path, form, mode, language, optimize):
         "--output-type",
         "pdf",
     ]
+    if OCR_JOBS:
+        command.extend(["--jobs", str(OCR_JOBS)])
     if form.get("deskew") == "on":
         command.append("--deskew")
     if form.get("rotate_pages") == "on":
