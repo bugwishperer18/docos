@@ -11,16 +11,18 @@ function syncEntitlements() {
   document.querySelectorAll("[data-entitlement-field]").forEach((field) => {
     field.value = token;
   });
-  // A copy without free limits has no gate on the page.
-  const proActive = !document.querySelector("[data-pro-gate]")
-    || (localStorage.getItem("docos:pro") === "active" && token.length > 0);
+  const proActive = localStorage.getItem("docos:pro") === "active" && token.length > 0;
   document.querySelectorAll("[data-pro-gate]").forEach((gate) => {
     gate.hidden = proActive;
   });
   document.querySelectorAll("[data-pro-submit]").forEach((button) => {
-    button.disabled = !proActive || button.dataset.engineUnavailable === "true";
+    button.disabled = !canRun(button.form) || button.dataset.engineUnavailable === "true";
   });
-  return proActive;
+}
+
+// A form without a visible gate is open to everyone. During the free offer only Watch Folder keeps its gate.
+function canRun(form) {
+  return !form.querySelector("[data-pro-gate]:not([hidden])");
 }
 
 function setupBatchFileList(config) {
@@ -44,11 +46,11 @@ function setupBatchFileList(config) {
 
   function updateSummary() {
     const totalSize = files.reduce((sum, file) => sum + file.size, 0);
-    const proActive = syncEntitlements();
+    syncEntitlements();
     count.textContent = `${files.length} ${files.length === 1 ? "PDF" : "PDFs"}`;
     summaryCount.textContent = files.length;
     summarySize.textContent = formatBatchBytes(totalSize);
-    buildButton.disabled = files.length === 0 || !proActive || buildButton.dataset.engineUnavailable === "true";
+    buildButton.disabled = files.length === 0 || !canRun(buildButton.form) || buildButton.dataset.engineUnavailable === "true";
   }
 
   function renderFiles() {

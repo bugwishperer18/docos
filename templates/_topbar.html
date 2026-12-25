@@ -1,7 +1,7 @@
 <header class="topbar">
   <a class="brand" href="/" aria-label="DocOS home"><img src="{{ url_for('static', filename='docos-mark.svg') }}" alt="" width="30" height="30"><span>DocOS</span></a>
   <nav class="site-nav" aria-label="DocOS navigation">
-    {% for path, name in [("/batch", "Batch"), ("/privacy", "Privacy")] %}
+    {% for path, name in ([("/batch", "Batch")] if batch_listed() else []) + [("/privacy", "Privacy")] %}
     <a class="nav-page" href="{{ path }}"{% if request.path == path %} aria-current="page"{% endif %}>{{ name }}</a>
     {% endfor %}
     <button class="command-open" type="button" aria-label="Search all tools">Search</button>

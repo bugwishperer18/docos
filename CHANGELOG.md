@@ -5,6 +5,7 @@ Significant product and operational changes are documented here. Dates use UTC.
 ## Unreleased
 
 - Added `compose.yaml`, so `docker compose up --build --detach` installs a copy on one computer that restarts with Docker. Hosted copies are unchanged.
+- Batch is open to everyone on public hosts for a limited time, and its page says until when. The daily export limit still applies. Afterwards Batch leaves the menus unless Pro is on sale. `DOCOS_BATCH_FREE_UNTIL` changes the last day.
 
 ## 1.0.0 - 2026-12-24
 
