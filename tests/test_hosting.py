@@ -103,6 +103,29 @@ class HostingTests(TestCase):
         self.assertNotEqual(address("2606:4700:1:2::9"), address("2606:4700:1:3::9"))
         self.assertEqual(address("::ffff:8.8.0.1"), "8.8.0.1")
 
+    def test_each_visitor_on_render_has_their_own_request_and_sign_in_limits(self):
+        self.public_host()
+
+        def visit(address, method="GET", path="/privacy"):
+            return self.client.open(
+                path, method=method, environ_base={"REMOTE_ADDR": "10.20.0.5"},
+                headers={"CF-Connecting-IP": address, "X-Forwarded-For": f"{address}, 172.71.0.1, 10.20.0.5"},
+            ).status_code
+
+        with patch.object(docos, "RATE_LIMIT_REQUESTS", 2), patch.object(docos, "AUTH_RATE_LIMIT_REQUESTS", 2), \
+                patch.object(docos.time, "time", return_value=1_800_000_000):
+            self.assertEqual([visit("8.8.0.1") for _ in range(3)], [200, 200, 429])
+            self.assertEqual(visit("8.8.0.2"), 200)
+            sign_ins = [visit("8.8.0.1", "POST", "/admin/login") for _ in range(3)]
+            self.assertEqual((sign_ins[1] == 429, sign_ins[2]), (False, 429))
+            self.assertNotEqual(visit("8.8.0.2", "POST", "/admin/login"), 429)
+
+    def test_rate_limit_tells_people_on_a_home_network_apart(self):
+        with patch.object(docos, "RATE_LIMIT_REQUESTS", 1), patch.object(docos.time, "time", return_value=1_800_000_000):
+            codes = [self.client.get("/privacy", environ_base={"REMOTE_ADDR": address}).status_code
+                     for address in ("192.168.1.2", "192.168.1.2", "192.168.1.3")]
+        self.assertEqual(codes, [200, 429, 200])
+
     def test_quota_records_hold_no_address_and_only_the_current_day(self):
         self.public_host()
         docos._reserve_export_quota("2000-01-01", "old", "8.8.0.1")

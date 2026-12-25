@@ -108,7 +108,8 @@ While Pro is not on sale, such a host opens Batch to everyone for a limited time
 
 - Serve behind HTTPS.
 - Use a persistent disk for `DOCOS_LICENSE_DB`, `DOCOS_ANALYTICS_DB`, `DOCOS_RATE_LIMIT_DB`, and `DOCOS_QUOTA_DB`.
-- Keep upload size and rate limits conservative.
+- Keep upload size and rate limits conservative. Request and sign-in limits count per network address, read as described under Daily Limit And Batch.
+- Use a long random `DOCOS_ADMIN_TOKEN`. The sign-in limit does not stop someone who guesses from many addresses.
 - Keep `DOCOS_MAX_CONCURRENT_JOBS` below `DOCOS_WEB_WORKERS`, so one worker stays free for pages and health checks. Extra jobs get a short "busy" message.
 - Keep Watch Folder disabled on public hosted deployments.
 - Use Stripe or Lemon Squeezy for payment data; DocOS does not store card numbers.

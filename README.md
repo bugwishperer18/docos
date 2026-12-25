@@ -268,8 +268,8 @@ To restore, stop every DocOS web process first, configure the destination databa
 ## Security Notes
 
 - Upload size is capped with `DOCOS_MAX_UPLOAD_MB`.
-- Basic per-IP rate limiting is enabled.
-- Authentication and recovery endpoints use a stricter shared rate limit.
+- Each network address has its own request limit. IPv6 addresses count by /64 network.
+- Authentication and recovery endpoints use a stricter limit per address, shared by all web workers.
 - Security headers are applied, including CSP, cross-origin isolation, frame denial, content sniffing protection, referrer policy, permissions policy, and optional HSTS.
 - Browser cross-site POSTs are rejected before document processing begins.
 - Temporary files are written to OS-managed temporary directories and removed after each request.

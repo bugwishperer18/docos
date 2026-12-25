@@ -2498,7 +2498,8 @@ def _reject_cross_site_browser_posts():
 def _rate_limit():
     if request.endpoint in {"static", "health"}:
         return None
-    client = request.remote_addr or "unknown"
+    # On a home network the address is private but still tells people apart.
+    client = _client_address() or request.remote_addr or "unknown"
     sensitive_endpoints = {
         "admin_login",
         "verify_license",
