@@ -6,6 +6,6 @@
 {% set scripts = ["preview-tool.js", "output-filename-tool.js", "stage.js"] %}
 {% block settings %}
 <h2>Quality</h2>
-<div class="pair"><label class="field"><span>Render scale</span><input name="scale" type="number" min="0.75" max="3" step="0.25" value="1.6"></label><label class="field"><span>JPG quality</span><input name="quality" type="number" min="40" max="95" value="82"></label></div><p class="fine-print">Every page becomes an image, so text can no longer be selected or edited. Keep your original.</p>
+<div class="pair"><label class="field"><span>Render scale</span><input name="scale" type="number" min="0.75" max="3" step="0.05" value="1.6"></label><label class="field"><span>JPG quality</span><input name="quality" type="number" min="40" max="95" value="82"></label></div><p class="fine-print">Every page becomes an image, so text can no longer be selected or edited. Keep your original.</p>
 {% endblock %}
 {% block submit %}<button class="primary" type="submit">Flatten and download</button>{% endblock %}

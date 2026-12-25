@@ -70,16 +70,16 @@ function renderAllBoxes() {
 
 function percentBox(pageElement, startX, startY, currentX, currentY) {
   const rect = pageElement.getBoundingClientRect();
-  const leftPx = Math.min(startX, currentX) - rect.left;
-  const topPx = Math.min(startY, currentY) - rect.top;
-  const widthPx = Math.abs(currentX - startX);
-  const heightPx = Math.abs(currentY - startY);
-  return {
-    x: Math.max(0, Math.min(100, (leftPx / rect.width) * 100)),
-    y: Math.max(0, Math.min(100, (topPx / rect.height) * 100)),
-    width: Math.max(0, Math.min(100, (widthPx / rect.width) * 100)),
-    height: Math.max(0, Math.min(100, (heightPx / rect.height) * 100)),
+  // A drag can end outside the page. Keep both edges on it, rounded outward so the box never shrinks.
+  const span = (from, to, origin, size) => {
+    const percent = (point) => Math.max(0, Math.min(100, ((point - origin) / size) * 100));
+    const start = Math.floor(percent(Math.min(from, to)) * 100);
+    const end = Math.ceil(percent(Math.max(from, to)) * 100);
+    return [start / 100, (end - start) / 100];
   };
+  const [x, width] = span(startX, currentX, rect.left, rect.width);
+  const [y, height] = span(startY, currentY, rect.top, rect.height);
+  return { x, y, width, height };
 }
 
 function updateDraft(pageElement, box) {

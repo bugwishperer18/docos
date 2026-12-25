@@ -8,6 +8,8 @@ The first tagged release.
 
 - Fixed copies opened over plain HTTP in Safari, or at a home network address in any browser, showing pages without styles or working buttons.
 - Fixed drawing redaction boxes on a copy opened at a home network address, and the page turning yellow while drawing in Safari.
+- Fixed Redact, Flatten, and Images to PDF refusing their own starting settings in the browser, so their main buttons did not export.
+- Fixed Redact refusing a box dragged past the edge of the page.
 - A copy people run for themselves has no daily export limit and an open Batch. Public hosts keep both limits, and `DOCOS_FREE_LIMITS` changes the default.
 - Messages about the daily limit mention Pro only where it is on sale, and the browser's meter follows `DOCOS_FREE_EXPORTS_PER_DAY`.
 - Redesigned the site around one sheet of paper that each tool acts on: pointing at Sign signs it, and Redact covers its phone number. Dark mode, phones, and reduced motion are supported.

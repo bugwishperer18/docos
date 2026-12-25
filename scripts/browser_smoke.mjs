@@ -115,6 +115,23 @@ try {
   await page.getByText(/preview ready/i).waitFor({ timeout: 15000 });
   await page.locator("[data-overlay-canvas]").click({ position: { x: 120, y: 120 } });
 
+  // Redact with its starting settings and a box dragged past the corner of the page.
+  await page.goto(`${baseUrl}/redact-pdf`, { waitUntil: "domcontentloaded" });
+  await page.locator('input[name="pdf"]').setInputFiles(sample);
+  await page.getByText(/preview ready/i).waitFor({ timeout: 15000 });
+  const sheet = page.locator("[data-redact-page]").first();
+  await sheet.evaluate((element) => element.scrollIntoView({ block: "end" }));
+  const edges = await sheet.boundingBox();
+  await page.mouse.move(edges.x + edges.width - 60, edges.y + edges.height - 60);
+  await page.mouse.down();
+  await page.mouse.move(edges.x + edges.width + 20, edges.y + edges.height + 20, { steps: 3 });
+  await page.mouse.up();
+  const [redacted] = await Promise.all([
+    page.waitForEvent("download", { timeout: 15000 }),
+    page.locator("#redact-submit").click(),
+  ]);
+  if (!redacted.suggestedFilename().endsWith(".pdf")) throw new Error(`Redact saved ${redacted.suggestedFilename()}`);
+
   await page.goto(`${baseUrl}/batch`, { waitUntil: "domcontentloaded" });
   await page.getByRole("link", { name: /^Lock$/i }).first().click();
   await page.locator("#batch-lock").waitFor({ state: "visible" });
@@ -143,6 +160,11 @@ try {
       const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (extra > 0) throw new Error(`${path} is ${extra}px too wide on a ${width}px screen`);
     }
+    // A browser refuses to send a form whose starting values break its own limits, sometimes without a message.
+    const refused = await page.evaluate(() => [...document.querySelectorAll("input, select, textarea")]
+      .filter((field) => !field.validity.valid && !field.validity.valueMissing)
+      .map((field) => `${field.name}=${field.value}`));
+    if (refused.length) throw new Error(`${path} starts with values its form refuses: ${refused.join(", ")}`);
     const presetFirst = await page.evaluate(() => {
       const preset = document.querySelector("[data-preset-root]");
       const action = preset?.closest("form").querySelector('button[type="submit"]');
