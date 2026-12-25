@@ -137,8 +137,13 @@
   </section>
 
   <section class="panel pro-note">
+    {% if batch_offer_end() %}
+    <h2>Batch is open to everyone for a limited time</h2>
+    <p>Until {{ batch_offer_end() }}, you can use Batch without Pro to process up to 25 PDFs with one set of settings. Each ZIP counts as one of your {{ daily_exports }} daily exports.</p>
+    {% else %}
     <h2>Batch workflows are available now</h2>
     <p>Activate Pro, then use Batch to process up to 25 PDFs with one set of settings, or run a trusted local folder workflow when DocOS is configured for desktop-style automation.</p>
+    {% endif %}
     <a class="secondary link-button" href="/batch">Open Batch</a>
   </section>
 

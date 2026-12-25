@@ -135,14 +135,18 @@ try {
   await page.goto(`${baseUrl}/batch`, { waitUntil: "domcontentloaded" });
   await page.getByRole("link", { name: /^Lock$/i }).first().click();
   await page.locator("#batch-lock").waitFor({ state: "visible" });
-  // A public host locks Batch and shows the Pro page. A copy people run for themselves does neither.
+  // A public host shows the Pro page, and locks Batch once the free offer is over. A copy people run for themselves does neither.
   const { tools } = await (await page.request.get(`${baseUrl}/api/tools`)).json();
   const limited = tools.some((tool) => tool.slug === "/pro");
-  if (limited) {
+  const offered = Boolean(await page.locator("[data-batch-offer]").count());
+  const listed = tools.some((tool) => tool.slug === "/batch");
+  const batchLinks = await page.locator('.topbar a[href="/batch"], .site-footer a[href="/batch"]').count();
+  if (batchLinks !== (listed ? 2 : 0)) throw new Error(`Batch is ${listed ? "" : "not "}listed, but ${batchLinks} links lead to it`);
+  if (limited && !offered) {
     await page.locator("#batch-lock").getByText(/Activate DocOS Pro/i).waitFor();
   } else {
-    if (await page.locator("[data-pro-gate], [data-usage-meter], .site-footer a[href='/pro']").count()) {
-      throw new Error("A copy without limits still mentions Pro or a daily limit");
+    if (!limited && (offered || await page.locator("[data-pro-gate], [data-usage-meter], .site-footer a[href='/pro']").count())) {
+      throw new Error("A copy without limits still mentions Pro, an offer or a daily limit");
     }
     await page.locator('#batch-lock input[type="file"]').setInputFiles(sample);
     await page.locator('#batch-lock button[type="submit"]:enabled').waitFor();

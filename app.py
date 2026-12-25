@@ -98,6 +98,8 @@ AUTH_RATE_LIMIT_REQUESTS = int(os.environ.get("DOCOS_AUTH_RATE_LIMIT_REQUESTS", 
 RATE_LIMIT_DB_PATH = os.environ.get("DOCOS_RATE_LIMIT_DB", str(Path(tempfile.gettempdir()) / "docos-rate-limit.sqlite3"))
 QUOTA_DB_PATH = os.environ.get("DOCOS_QUOTA_DB", str(Path(tempfile.gettempdir()) / "docos-quotas.sqlite3"))
 FREE_EXPORTS_PER_DAY = int(os.environ.get("DOCOS_FREE_EXPORTS_PER_DAY", "10"))
+# The last day on which Batch is open to everyone on a host with free limits. DOCOS_BATCH_FREE_UNTIL overrides it.
+BATCH_FREE_UNTIL = "2027-03-31"
 PRODUCTION_ENV_VALUES = {"production", "prod"}
 ANALYTICS_DB_PATH = os.environ.get("DOCOS_ANALYTICS_DB", str(Path(tempfile.gettempdir()) / "docos-analytics.sqlite3"))
 ANALYTICS_ROLLUP_DAYS = int(os.environ.get("DOCOS_ANALYTICS_ROLLUP_DAYS", "30"))
@@ -756,6 +758,34 @@ def _free_limits_enabled():
     return _env_flag("DOCOS_FREE_LIMITS", _is_production() or _server_quotas_enabled())
 
 
+def _batch_offer_end():
+    """Return the last day of the free Batch offer, or None when there is no offer.
+
+    The offer is for hosts that limit free use but do not sell Pro. It never lifts the daily export limit.
+    An empty or unreadable date means no offer, so a typing mistake cannot open Batch for good.
+    """
+    if not _free_limits_enabled() or _payments_enabled():
+        return None
+    try:
+        last_day = date.fromisoformat(os.environ.get("DOCOS_BATCH_FREE_UNTIL", BATCH_FREE_UNTIL).strip())
+    except ValueError:
+        return None
+    return last_day if date.today() <= last_day else None
+
+
+def _batch_needs_pro():
+    return _free_limits_enabled() and not _batch_offer_end()
+
+
+def _batch_listed():
+    """Batch leaves the menus while it is locked and Pro is not on sale. License holders can still open /batch."""
+    return not _batch_needs_pro() or _payments_enabled()
+
+
+def _long_date(day):
+    return f"{day.day} {day:%B %Y}"
+
+
 def _configured_public_url():
     value = (os.environ.get("DOCOS_PUBLIC_URL") or os.environ.get("RENDER_EXTERNAL_URL") or "").strip().rstrip("/")
     if not value:
@@ -911,6 +941,8 @@ def _batch_context(**extra):
     context = {
         "ocr_available": bool(_ocrmypdf_path()),
         "watch_folder_enabled": _watch_folder_enabled(),
+        "batch_needs_pro": _batch_needs_pro(),
+        "daily_exports": FREE_EXPORTS_PER_DAY,
         "free_limits": _free_limits_enabled(),
         "payments_enabled": _payments_enabled(),
         "source_url": _source_url(),
@@ -1499,6 +1531,13 @@ def _read_entitlement_token(token):
     if not status or status[0] != "active":
         return None
     return payload
+
+
+def _require_batch_access(form):
+    """Uploaded batches are open during the free offer. Watch Folder reads this host's disk, so it is not."""
+    if _batch_offer_end():
+        return {"plan": "free-offer"}
+    return _require_pro_entitlement(form)
 
 
 def _require_pro_entitlement(form):
@@ -2232,6 +2271,11 @@ def _processor_environment(workspace):
         "DOCOS_ANALYTICS_ENABLED": "0",
         "DOCOS_SERVER_QUOTAS_ENABLED": "0",
         "DOCOS_ENABLE_WATCH_FOLDER": "0",
+        # The child renders the page for a failed job, so it must know which limits and offer to show.
+        "DOCOS_FREE_LIMITS": str(int(_free_limits_enabled())),
+        "DOCOS_PAYMENTS_ENABLED": str(int(_payments_enabled())),
+        "DOCOS_BATCH_FREE_UNTIL": str(_batch_offer_end() or ""),
+        "DOCOS_FREE_EXPORTS_PER_DAY": str(FREE_EXPORTS_PER_DAY),
         "DOCOS_LICENSE_DB": str(Path(workspace) / "licenses.sqlite3"),
         "DOCOS_ANALYTICS_DB": str(Path(workspace) / "analytics.sqlite3"),
         "DOCOS_RATE_LIMIT_DB": str(Path(workspace) / "rate-limit.sqlite3"),
@@ -2246,6 +2290,7 @@ def _processor_environment(workspace):
         "DOCOS_MAX_IMAGE_PIXELS",
         "DOCOS_MAX_PDF_PAGES",
         "DOCOS_MAX_PREVIEW_PAGES",
+        "TZ",  # The offer ends by the server's clock, so both processes must agree on the day.
     ):
         if os.environ.get(name):
             environment[name] = os.environ[name]
@@ -2515,7 +2560,7 @@ def _isolate_document_processing():
         or endpoint in NON_ISOLATED_TOOL_ENDPOINTS
     ):
         return None
-    if endpoint in PRO_TOOL_ENDPOINTS and _free_limits_enabled() and not _read_entitlement_token(request.form.get("entitlement_token", "")):
+    if endpoint in PRO_TOOL_ENDPOINTS and _batch_needs_pro() and not _read_entitlement_token(request.form.get("entitlement_token", "")):
         return None
     return _isolated_processing_response()
 
@@ -2608,7 +2653,7 @@ def _monetization_assets(response):
         response.headers["Content-Length"] = str(len(response.get_data()))
         return response
     script = (
-        f'    <script src="{request.script_root}/static/site-shell.js?v=docos-shell-5" data-source-url="{escape(_source_url())}" data-pro="{int(_free_limits_enabled())}"></script>\n'
+        f'    <script src="{request.script_root}/static/site-shell.js?v=docos-shell-6" data-source-url="{escape(_source_url())}" data-pro="{int(_free_limits_enabled())}" data-batch="{int(_batch_listed())}"></script>\n'
         f'    <script src="{request.script_root}/static/theme-toggle.js?v=docos-theme-2"></script>\n'
         f'    <script src="{request.script_root}/static/submit-state.js?v=docos-submit-2"></script>\n'
         f'    <script src="{request.script_root}/static/sample-file.js?v=docos-sample-2"></script>\n'
@@ -3643,13 +3688,17 @@ def _tool_caption(tool):
 
 
 def _tool_listed(slug):
-    """Leave a tool out of menus, search and the sitemap when this host lacks the engine it needs."""
+    """Leave a tool out of menus, search and the sitemap when this host cannot offer it."""
+    if slug == "/batch":
+        return _batch_listed()
     return slug != "/ocr-pdf" or bool(_ocrmypdf_path())
 
 
 # Looked up on each call, so a newly installed engine shows its tools without a code change.
 app.jinja_env.globals["ocr_installed"] = lambda: bool(_ocrmypdf_path())
 app.jinja_env.globals["office_installed"] = lambda: bool(_soffice_path())
+app.jinja_env.globals["batch_listed"] = _batch_listed
+app.jinja_env.globals["batch_offer_end"] = lambda: (last_day := _batch_offer_end()) and _long_date(last_day)
 
 
 def _home_groups():
@@ -4112,10 +4161,10 @@ def api_tools():
             "keywords": tool["keywords"],
             "slug": tool["slug"],
             "aliases": tool["aliases"],
-            "category": "Many files" if tool["pro_required"] and not _free_limits_enabled() else tool["category"],
+            "category": "Many files" if tool["pro_required"] and not _batch_needs_pro() else tool["category"],
             "description": _tool_description(tool),
-            "pro_required": tool["pro_required"] and _free_limits_enabled(),
-            "status": tool["status"] if _free_limits_enabled() or not tool["pro_required"] else "ready",
+            "pro_required": tool["pro_required"] and _batch_needs_pro(),
+            "status": tool["status"] if _batch_needs_pro() or not tool["pro_required"] else "ready",
         }
         for tool in TOOL_REGISTRY
         if _tool_listed(tool["slug"])
@@ -4652,7 +4701,7 @@ def build_compressed_pdf():
 @app.post("/batch-compress/build")
 def build_batch_compress():
     try:
-        _require_pro_entitlement(request.form)
+        _require_batch_access(request.form)
         pdfs = _uploaded_batch_pdf_items(request.files.getlist("pdfs"))
         mode = request.form.get("mode") or "balanced"
         if mode not in {"standard", "balanced", "small", "smallest"}:
@@ -4687,7 +4736,7 @@ def build_batch_compress():
 @app.post("/batch/stamp")
 def build_batch_stamp():
     try:
-        _require_pro_entitlement(request.form)
+        _require_batch_access(request.form)
         pdfs = _uploaded_batch_pdf_items(request.files.getlist("pdfs"))
         stamp_type = request.form.get("stamp_type") or "text"
         page_mode = request.form.get("page_mode") or "all"
@@ -4736,7 +4785,7 @@ def build_batch_stamp():
 @app.post("/batch/convert")
 def build_batch_convert():
     try:
-        _require_pro_entitlement(request.form)
+        _require_batch_access(request.form)
         pdfs = _uploaded_batch_pdf_items(request.files.getlist("pdfs"))
         conversion = request.form.get("conversion") or "pdf-to-jpg"
         if conversion not in {"pdf-to-jpg", "pdf-to-docx"}:
@@ -4781,7 +4830,7 @@ def build_batch_convert():
 @app.post("/batch/organize")
 def build_batch_organize():
     try:
-        _require_pro_entitlement(request.form)
+        _require_batch_access(request.form)
         pdfs = _uploaded_batch_pdf_items(request.files.getlist("pdfs"))
         password = request.form.get("password") or None
         zip_name = _clean_download_filename(request.form.get("output_filename"), "docos-batch-organize.zip", ".zip")
@@ -4815,7 +4864,7 @@ def build_batch_organize():
 @app.post("/batch/lock")
 def build_batch_lock():
     try:
-        _require_pro_entitlement(request.form)
+        _require_batch_access(request.form)
         pdfs = _uploaded_batch_pdf_items(request.files.getlist("pdfs"))
         password = _lock_password(request.form)
         zip_name = _clean_download_filename(request.form.get("output_filename"), "docos-batch-lock.zip", ".zip")
@@ -4848,7 +4897,7 @@ def build_batch_lock():
 @app.post("/batch/ocr")
 def build_batch_ocr():
     try:
-        _require_pro_entitlement(request.form)
+        _require_batch_access(request.form)
         if not _ocrmypdf_path():
             raise ValueError(
                 "Batch OCR needs OCRmyPDF installed on this DocOS host. Install OCRmyPDF and Tesseract, then restart DocOS."
