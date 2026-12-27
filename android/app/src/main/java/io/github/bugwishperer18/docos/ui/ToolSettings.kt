@@ -7,10 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,9 +42,10 @@ fun ToolSettings(model: DocosModel, tool: Tool) {
             Tool.Join, Tool.Split, Tool.Rotate -> Unit
             Tool.Organize -> {
                 FinePrint("Tap a page to move, turn, copy or remove it. You can also hold a page and drag it.")
-                TextButton({ model.resetCells() }) { Text("Start over") }
+                LinkButton("Start over") { model.resetCells() }
             }
             Tool.Orderly -> {
+                Heading("Bundle")
                 Check("Add a contents page", set.contents) { set.contents = it }
                 More { SliderRow("Header size", set.headerSize, 6f..18f, "${set.headerSize.roundToInt()} pt") { set.headerSize = it.roundToInt().toFloat() } }
             }
@@ -73,6 +72,7 @@ fun ToolSettings(model: DocosModel, tool: Tool) {
             }
             Tool.Images -> {
                 FinePrint("Tap a picture to edit it, turn it or remove it. Hold and drag to change the order.")
+                Heading("How big?", Modifier.padding(top = 8.dp))
                 PictureSettings(set)
             }
             Tool.Sign -> SignSettings(model)
@@ -203,15 +203,13 @@ private fun percent(share: Float) = "${(share * 100).roundToInt()}%"
 @Composable
 private fun OverlayPicture(model: DocosModel, name: String) {
     val choose = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) model.useOverlay(uri) }
-    OutlinedButton({ choose.launch(arrayOf("image/*")) }, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = MaterialTheme.shapes.small) {
-        Text(if (model.settings.overlay == null) "Choose $name" else "Choose another picture")
-    }
+    SecondButton(if (model.settings.overlay == null) "Choose $name" else "Choose another picture", Modifier.fillMaxWidth()) { choose.launch(arrayOf("image/*")) }
 }
 
 @Composable
 private fun SignSettings(model: DocosModel) {
     val set = model.settings
-    Chips(SignMode.entries, set.signMode, { it.label }) { set.signMode = it }
+    Tabs(SignMode.entries, set.signMode, { it.label }) { set.signMode = it }
     when (set.signMode) {
         SignMode.Draw -> SignaturePad(set.strokes)
         SignMode.Type -> Field("Your name", set.typed) { set.typed = it }
@@ -223,7 +221,7 @@ private fun SignSettings(model: DocosModel) {
 
 @Composable
 private fun StampSettings(set: Settings) {
-    Chips(listOf(false, true), set.stampWithPicture, { if (it) "Picture" else "Words" }) { set.stampWithPicture = it }
+    Tabs(listOf(false, true), set.stampWithPicture, { if (it) "Picture" else "Words" }) { set.stampWithPicture = it }
     if (!set.stampWithPicture) Field("Words to stamp", set.stampText) { set.stampText = it }
 }
 
@@ -264,7 +262,7 @@ private fun FormFields(model: DocosModel) {
             FieldKind.Check -> Check(field.label, value.isNotEmpty()) { change(if (it) "Yes" else "") }
             FieldKind.Choice -> Dropdown(field.label, listOf("") + field.options.map { it.value }.filter { it.isNotEmpty() }, value, { chosen ->
                 field.options.firstOrNull { it.value == chosen }?.label ?: chosen
-            }, change)
+            }, onChoose = change)
         }
     }
 }
@@ -281,19 +279,19 @@ private fun RedactEditor(model: DocosModel) {
     }
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         val pages = boxes.map { it.page }.distinct().size
-        Text(if (boxes.isEmpty()) "No boxes yet" else "${if (boxes.size == 1) "1 box" else "${boxes.size} boxes"} on ${count(pages, "page")}")
+        FinePrint(if (boxes.isEmpty()) "Nothing is covered yet" else "Boxes on ${count(pages, "page")}")
         val box = chosen
-        if (box != null) TextButton({
+        if (box != null) LinkButton("Remove this box") {
             boxes.remove(box)
             chosen = null
-        }) { Text("Remove this box") }
-        else TextButton({ boxes.removeAt(boxes.lastIndex) }, enabled = boxes.isNotEmpty()) { Text("Undo") }
+        } else LinkButton("Undo", enabled = boxes.isNotEmpty()) { boxes.removeAt(boxes.lastIndex) }
     }
     FinePrint("Drag over what should go. Use two fingers to zoom in, and tap a box to remove it. Every page becomes a picture, so nothing stays under the boxes.")
 }
 
 @Composable
 private fun BatchSettings(set: Settings) {
+    Heading("Which job?")
     Dropdown("Job for every file", BatchJob.entries, set.batchJob, { it.label }) { set.batchJob = it }
     when (set.batchJob) {
         BatchJob.Compress -> CompressSettings(set)

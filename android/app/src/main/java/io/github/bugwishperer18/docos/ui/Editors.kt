@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -59,13 +58,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.bugwishperer18.docos.Doc
 import io.github.bugwishperer18.docos.DocosModel
-import io.github.bugwishperer18.docos.engine.Box as RedactionBox
 import io.github.bugwishperer18.docos.engine.Corners
 import io.github.bugwishperer18.docos.engine.DrawnSignature
 import io.github.bugwishperer18.docos.engine.Margins
 import io.github.bugwishperer18.docos.engine.PageDrawing
 import io.github.bugwishperer18.docos.engine.PlacedDrawing
 import io.github.bugwishperer18.docos.engine.Spot
+
+import io.github.bugwishperer18.docos.engine.Box as RedactionBox
 
 @Composable
 fun pageImage(model: DocosModel, doc: Doc, index: Int, width: Int): Bitmap? =
@@ -81,7 +81,7 @@ fun PageStage(model: DocosModel, doc: Doc, index: Int, modifier: Modifier = Modi
         val ratio = size.first / size.second
         val width = minOf(maxWidth - 24.dp, tallest * ratio).coerceAtLeast(48.dp)
         val pixels = with(LocalDensity.current) { (width * 2).roundToPx() }.coerceAtMost(2000)
-        Box(modifier.size(width, width / ratio).border(1.dp, MaterialTheme.colorScheme.outlineVariant).background(Color.White).clipToBounds()) {
+        Box(modifier.size(width, width / ratio).border(1.dp, site.lineStrong).background(Color.White).clipToBounds()) {
             val zoom = remember(doc.id, index) { Zoom() }
             pageImage(model, doc, index, pixels)?.let {
                 Image(it.asImageBitmap(), "Page ${index + 1}", Modifier.fillMaxSize().zoomed(zoom), contentScale = ContentScale.FillBounds)
@@ -313,7 +313,7 @@ fun SignaturePad(strokes: MutableList<List<Pair<Float, Float>>>) {
         Canvas(
             Modifier.fillMaxWidth().aspectRatio(1 / DrawnSignature.PAD_RATIO)
                 .background(Color.White, MaterialTheme.shapes.small)
-                .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small)
+                .border(1.5.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small)
                 .clipToBounds()
                 .semantics { contentDescription = "Draw your signature here" }
                 .pointerInput(Unit) {
@@ -339,7 +339,7 @@ fun SignaturePad(strokes: MutableList<List<Pair<Float, Float>>>) {
             val all = strokes.toList() + listOf(live.toList())
             drawPath(DrawnSignature.strokePath(all, size.width).asComposePath(), Color(0xFF141A21), style = ink)
         }
-        TextButton({ strokes.clear() }, enabled = strokes.isNotEmpty()) { Text("Clear") }
+        LinkButton("Clear", enabled = strokes.isNotEmpty()) { strokes.clear() }
     }
 }
 

@@ -6,6 +6,8 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -54,18 +56,34 @@ enum class Glyph(line: String, accent: String = "", filled: String = "") {
     Plus("M16 7v18M7 16h18"),
     Check("M7 17l6 6L25.5 10"),
     Camera("M5.5 10.5h5l2-3.5h7l2 3.5h5v14.5h-21zM20.5 17.5a4.5 4.5 0 1 1 -9 0a4.5 4.5 0 1 1 9 0z"),
-    Right("M12.5 7l9 9l-9 9");
+    Right("M12.5 7l9 9l-9 9"),
+    Fold("M9.5 13l6.5 6.5l6.5-6.5");
 
     val line: Path by lazy { PathParser().parsePathString(line).toPath() }
     val accent: Path by lazy { PathParser().parsePathString(accent).toPath() }
     val filled: Path by lazy { PathParser().parsePathString(filled).toPath() }
 }
 
+private val MarkPage = PathParser().parsePathString("M18 13h14c11 0 18 7.5 18 19s-7 19-18 19H18V13Z").toPath()
+private val MarkLines = PathParser().parsePathString("M27 24h10M27 32h12M27 40h8").toPath()
+
+/** static/docos-mark.svg */
+@Composable
+fun DocosMark(size: Dp) {
+    Canvas(Modifier.size(size)) {
+        scale(this.size.width / 64f, pivot = androidx.compose.ui.geometry.Offset.Zero) {
+            drawRoundRect(PanelBlue, size = Size(64f, 64f), cornerRadius = CornerRadius(14f))
+            drawPath(MarkPage, Color.White, style = Stroke(5f, join = StrokeJoin.Round))
+            drawPath(MarkLines, Color(0xFF69DED2), style = Stroke(4f, cap = StrokeCap.Round))
+        }
+    }
+}
+
 /** Decoration only. The control around it carries the name. */
 @Composable
 fun GlyphIcon(glyph: Glyph, modifier: Modifier = Modifier, size: Dp = 28.dp, color: Color = LocalContentColor.current, accent: Color = MaterialTheme.colorScheme.primary) {
     Canvas(modifier.size(size)) {
-        val stroke = Stroke(width = 1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val stroke = Stroke(width = 1.7f, cap = StrokeCap.Round, join = StrokeJoin.Round)
         scale(this.size.width / 32f, pivot = androidx.compose.ui.geometry.Offset.Zero) {
             drawPath(glyph.line, color, style = stroke)
             drawPath(glyph.accent, accent, style = stroke)

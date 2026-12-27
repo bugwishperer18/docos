@@ -9,6 +9,7 @@ It has the tools of the site, except Word and PowerPoint conversion and Watch Fo
 - `engine/` does the work on files and knows nothing about screens. PdfBox-Android edits PDFs, PDFium draws and reads them, and Tesseract recognizes text.
 - `DocosModel.kt` holds what the person added and chose, and runs one job at a time. `Tool.kt` lists the tools.
 - `ui/` holds the screens, in Jetpack Compose. A stamp, signature, or page number is drawn on the preview and in the file by the same code.
+- `ui/Theme.kt`, `ui/Parts.kt`, and `ui/Sheet.kt` carry the site's design: its colors, font, controls, and the lost-umbrella notice that acts out each tool. They follow `static/app.css` and `templates/_sheet.html`, so change them together. The notice stands still when animations are off in the phone's settings.
 - `assets/tessdata/` holds the English and Nepali text recognition data, from [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast). The fonts come from `fonts/` at the top of the repository.
 
 The app copies a file into its own cache while a tool is open. It deletes that copy when the person leaves the tool. A file that they shared stays five minutes longer, so that the other app can read it. Every start clears what is left, except a scan that was waiting for the camera app when Android stopped DocOS. A job keeps running only while Android keeps the app open.

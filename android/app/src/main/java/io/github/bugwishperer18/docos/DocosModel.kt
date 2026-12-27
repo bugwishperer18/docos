@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
+import androidx.compose.ui.MotionDurationScale
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.bugwishperer18.docos.engine.*
@@ -25,6 +26,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -120,6 +122,27 @@ class DocosModel(private val app: Application) : AndroidViewModel(app) {
     var incomingInput by mutableStateOf(Input.Pdf)
         private set
 
+    /** The tool that the sheet acts out on the first screen. */
+    var shown by mutableStateOf(Tool.Sign)
+        private set
+    private var introduced = false
+
+    fun show(tool: Tool) {
+        introduced = true
+        shown = tool
+    }
+
+    /** Nothing points at a tool on a phone, so the sheet acts out a few once, when the app opens. */
+    suspend fun introduce() {
+        if (introduced || currentCoroutineContext()[MotionDurationScale]?.scaleFactor == 0f) return
+        for (next in listOf(Tool.Stamp, Tool.Redact, Tool.Rotate, Tool.Sign)) {
+            delay(1050)
+            if (introduced) return
+            shown = next
+        }
+        introduced = true
+    }
+
     /** Files sent from another app while there is unsaved work here. The person decides which goes first. */
     var arriving by mutableStateOf<Arrival?>(null)
         private set
@@ -169,6 +192,7 @@ class DocosModel(private val app: Application) : AndroidViewModel(app) {
 
     fun openTool(next: Tool) {
         closeTool()
+        show(next)
         tool = next
         settings = Settings().apply {
             when (next) {
