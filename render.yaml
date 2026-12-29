@@ -35,7 +35,7 @@ services:
       - key: DOCOS_PROCESSOR_TIMEOUT_SECONDS
         value: "165"
       - key: DOCOS_PROCESSOR_MEMORY_MB
-        value: "512"
+        value: "768"
       - key: DOCOS_PROCESSOR_CPU_SECONDS
         value: "150"
       - key: DOCOS_PROCESSOR_MAX_OUTPUT_MB
@@ -45,7 +45,7 @@ services:
       - key: DOCOS_MAX_CONCURRENT_JOBS
         value: "1"
       - key: DOCOS_WEB_WORKER_MEMORY_MB
-        value: "512"
+        value: "768"
       - key: DOCOS_WEB_TIMEOUT_SECONDS
         value: "180"
       - key: DOCOS_WEB_MAX_REQUESTS
