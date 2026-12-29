@@ -29,6 +29,7 @@ temp/
 uploads/
 downloads/
 docos-state-*/
+graphify-out/
 android/.gradle/
 android/.kotlin/
 android/build/
