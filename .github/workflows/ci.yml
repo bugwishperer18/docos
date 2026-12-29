@@ -113,12 +113,28 @@ jobs:
           tar -czf docos-state-archive.tar.gz backups
           cp "$DOCOS_LICENSE_DB" backups/copy.sqlite3
 
+      - name: Put secrets and documents in a subfolder of the checkout
+        run: |
+          mkdir -p private/papers/uploads
+          git init --quiet private/papers
+          cd private/papers
+          touch .env .env.production config.yaml compose.override.yaml docker-compose.override.yml \
+            server.pem server.key server.crt server.p12 release.jks release.keystore \
+            letter.pdf letter.doc letter.docx slides.ppt slides.pptx papers.zip SCAN.PDF Letter.Docx \
+            state.tar state.tar.gz state.tar.xz state.tgz state.tgz.gpg state.txz state.tbz2 state.7z state.zip.gpg \
+            state.db state.db-wal state.sqlite-journal server.log uploads/scan.png
+
       - name: Build production image
         run: docker build --tag docos-security:${{ github.sha }} .
 
       - name: Check that the image has no state backups
         run: |
           found="$(docker run --rm docos-security:${{ github.sha }} find /app -name 'docos-state-*' -o -name '*.sqlite3*')"
+          if [ -n "$found" ]; then echo "$found"; exit 1; fi
+
+      - name: Check that the image has no secrets or documents from the subfolder
+        run: |
+          found="$(docker run --rm docos-security:${{ github.sha }} find /app -path '/app/private/*' -type f)"
           if [ -n "$found" ]; then echo "$found"; exit 1; fi
 
       - name: Check OCR, Office conversion, and health in the container
