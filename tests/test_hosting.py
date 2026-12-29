@@ -211,8 +211,6 @@ class HostingTests(TestCase):
                     server.wait(timeout=30)
 
     def test_site_vouches_for_the_android_app(self):
-        properties = Path(docos.app.root_path, "android/gradle.properties").read_text(encoding="utf-8")
-        self.assertIn(f"docosUrl=https://{docos.ANDROID_APP_HOST}\n", properties)
         with patch.dict(os.environ, {"DOCOS_ALLOWED_HOSTS": docos.ANDROID_APP_HOST}):
             response = self.client.get("/.well-known/assetlinks.json", headers={"Host": docos.ANDROID_APP_HOST})
         self.assertEqual(self.client.get("/.well-known/assetlinks.json").status_code, 404)

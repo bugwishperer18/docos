@@ -30,6 +30,7 @@ uploads/
 downloads/
 docos-state-*/
 android/.gradle/
+android/.kotlin/
 android/build/
 android/app/build/
 android/local.properties

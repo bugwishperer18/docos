@@ -4330,7 +4330,7 @@ def health():
     return payload
 
 
-# The site that the app in android/ opens. It matches docosUrl in android/gradle.properties.
+# The site that version 1.0.0 of the Android app opens. Later versions work without a site.
 ANDROID_APP_HOST = "docos-mwyq.onrender.com"
 
 
