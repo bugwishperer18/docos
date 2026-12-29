@@ -8,10 +8,10 @@ Significant product and operational changes are documented here. Dates use UTC.
 - Batch is open to everyone on public hosts for a limited time, and its page says until when. The daily export limit still applies. Afterwards Batch leaves the menus unless Pro is on sale. `DOCOS_BATCH_FREE_UNTIL` changes the last day.
 - The server now enforces the daily export limit on every public host, not only where `DOCOS_SERVER_QUOTAS_ENABLED=1` was set. Refusing cookies no longer avoids it: one network address may bring 20 browsers a day, which `DOCOS_FREE_BROWSERS_PER_ADDRESS` changes. The server keeps a keyed code for the address until the next day. Copies people run for themselves still have no limit.
 - Each visitor to a copy on Render now has their own request and sign-in limits. Before, all visitors shared them, so one busy visitor could block everyone.
+- Git now ignores DocOS state backups packed into one file, such as `.tar.gz`, so `git add` no longer picks up their license and payment records.
 - Fixed ordinary page visits sometimes resetting the sign-in limit early.
 - Added an Android app that runs the tools on the phone, without a connection or permission to use the internet. It includes text recognition in English and Nepali, and Scan, which photographs papers. Word and PowerPoint conversion stay out of it. It looks like the site: the same colors, font, and controls, and the same lost-umbrella notice acting out each tool.
 - Fixed the Docker image including DocOS state backups, with their license and payment records, when one was saved inside the project folder. If you built an image that way, delete it, including any copy in a registry, clear Docker's build cache with `docker builder prune --all`, and build again.
-- Git now ignores DocOS state backups packed into one file, such as `.tar.gz`, so `git add` no longer picks up their license and payment records.
 - OCR reads one page at a time on public hosts, so a scan of several pages no longer runs out of memory on a small server. Long scans take longer on a server with several cores and can reach the time limit; there, set `DOCOS_OCR_JOBS` to a higher number, or to `0` for every core. The example hosted settings now allow each job 768 MB, because Word conversion can fail at 512.
 
 ## 1.0.0 - 2026-12-24
