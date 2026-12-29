@@ -103,8 +103,23 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Save state backups inside the checkout
+        # The image must leave them out: they hold license and payment records.
+        run: |
+          export DOCOS_LICENSE_DB=/tmp/licenses.sqlite3
+          python3 -c "import sqlite3; sqlite3.connect('$DOCOS_LICENSE_DB').execute('CREATE TABLE state (value TEXT)')"
+          python3 scripts/backup_state.py --output .
+          python3 scripts/backup_state.py --output backups
+          tar -czf docos-state-archive.tar.gz backups
+          cp "$DOCOS_LICENSE_DB" backups/copy.sqlite3
+
       - name: Build production image
         run: docker build --tag docos-security:${{ github.sha }} .
+
+      - name: Check that the image has no state backups
+        run: |
+          found="$(docker run --rm docos-security:${{ github.sha }} find /app -name 'docos-state-*' -o -name '*.sqlite3*')"
+          if [ -n "$found" ]; then echo "$found"; exit 1; fi
 
       - name: Check OCR, Office conversion, and health in the container
         run: |
