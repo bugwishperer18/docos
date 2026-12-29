@@ -1,10 +1,13 @@
 import importlib.util
 import json
 import os
+import shutil
 import sqlite3
+import subprocess
+import tarfile
 import tempfile
 from pathlib import Path
-from unittest import TestCase, main
+from unittest import TestCase, main, skipUnless
 from unittest.mock import patch
 
 
@@ -61,6 +64,30 @@ class StateBackupTests(TestCase):
                 backup_file.write_bytes(backup_file.read_bytes() + b"tampered")
                 with self.assertRaisesRegex(ValueError, "Checksum mismatch"):
                     restore_state.restore_backup(backup_dir)
+
+    @skipUnless(shutil.which("git"), "git is not installed")
+    def test_git_ignores_backups_saved_in_the_checkout(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "licenses.sqlite3"
+            with sqlite3.connect(source) as connection:
+                connection.execute("CREATE TABLE state (value TEXT)")
+            checkout = root / "checkout"
+            subprocess.run(["git", "init", "--quiet", str(checkout)], check=True)
+            shutil.copy(ROOT / ".gitignore", checkout)
+            with patch.dict(os.environ, {"DOCOS_LICENSE_DB": str(source)}, clear=False):
+                backup_dir = backup_state.create_backup(checkout / "backups")
+            for name in (f"{backup_dir.name}.tar.gz", "backups/state.tar.gz", "state.tgz", "state.tar", "state.tar.xz"):
+                with tarfile.open(checkout / name, "w") as archive:
+                    archive.add(backup_dir, backup_dir.name)
+            for name in (f"{backup_dir.name}.gpg", "state.tgz.gpg", "state.zip.gpg", "state.txz", "state.tbz2", "state.7z", "licenses.sqlite3.gz"):
+                (checkout / name).write_bytes(b"packed")
+
+            status = subprocess.run(
+                ["git", "status", "--porcelain", "--untracked-files=all"],
+                cwd=checkout, check=True, capture_output=True, text=True,
+            )
+            self.assertEqual(status.stdout.splitlines(), ["?? .gitignore"])
 
 
 if __name__ == "__main__":
