@@ -121,6 +121,7 @@ jobs:
           touch .env .env.production config.yaml compose.override.yaml docker-compose.override.yml \
             server.pem server.key server.crt server.p12 release.jks release.keystore \
             letter.pdf letter.doc letter.docx slides.ppt slides.pptx papers.zip SCAN.PDF Letter.Docx \
+            state.tar state.tar.gz state.tar.xz state.tgz state.tgz.gpg state.txz state.tbz2 state.7z state.zip.gpg \
             state.db state.db-wal state.sqlite-journal server.log uploads/scan.png
 
       - name: Build production image

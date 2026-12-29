@@ -36,4 +36,12 @@
 **/*.[pP][pP][tT]
 **/*.[pP][pP][tT][xX]
 **/*.[zZ][iI][pP]
+**/*.zip.*
+**/*.tar
+**/*.tar.*
+**/*.tgz
+**/*.tgz.*
+**/*.txz
+**/*.tbz2
+**/*.7z
 android/
