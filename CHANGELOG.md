@@ -10,6 +10,7 @@ Significant product and operational changes are documented here. Dates use UTC.
 - Each visitor to a copy on Render now has their own request and sign-in limits. Before, all visitors shared them, so one busy visitor could block everyone.
 - Fixed ordinary page visits sometimes resetting the sign-in limit early.
 - Added an Android app that runs the tools on the phone, without a connection or permission to use the internet. It includes text recognition in English and Nepali, and Scan, which photographs papers. Word and PowerPoint conversion stay out of it. It looks like the site: the same colors, font, and controls, and the same lost-umbrella notice acting out each tool.
+- Fixed the Docker image including DocOS state backups, with their license and payment records, when one was saved inside the project folder. If you built an image that way, delete it, including any copy in a registry, clear Docker's build cache with `docker builder prune --all`, and build again.
 
 ## 1.0.0 - 2026-12-24
 

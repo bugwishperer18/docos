@@ -22,9 +22,10 @@ tmp/
 temp/
 uploads/
 downloads/
-*.db
-*.sqlite
-*.sqlite3
+**/docos-state-*
+**/*.db
+**/*.sqlite
+**/*.sqlite3*
 *.log
 *.pdf
 *.doc
