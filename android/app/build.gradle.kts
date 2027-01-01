@@ -80,7 +80,7 @@ android {
 }
 
 val tesseract = "5.5.2-1.5.13"
-val leptonica = "1.87.0-1.5.13"
+val leptonica = "1.87.0-1.5.14"
 val javacpp = "1.5.13"
 
 dependencies {
