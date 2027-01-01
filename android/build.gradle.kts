@@ -1,7 +1,7 @@
 buildscript {
     dependencies {
         // The Android plugin brings an older Kotlin than the Compose libraries are built with.
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0")
     }
 }
 
